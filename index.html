@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>aboali-news | أخبار كرة القدم العالمية والعربية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #151f32;
+      --bg-hover: #1e293b;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --border: #263349;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.6; }
+
+    /* الهيدر */
+    header {
+      background: rgba(21, 31, 50, 0.95);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+    .nav-container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .logo { font-size: 1.45rem; font-weight: 900; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .logo span { color: var(--accent); }
+    .search-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 25px;
+      padding: 6px 16px;
+      color: var(--text-main);
+      width: 240px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+
+    /* شريط الأخبار العاجلة */
+    .ticker-wrap {
+      background: #111827;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      height: 40px;
+    }
+    .ticker-title {
+      background: var(--danger);
+      color: #fff;
+      font-weight: 700;
+      padding: 0 16px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .ticker-move {
+      display: inline-block;
+      white-space: nowrap;
+      animation: ticker 25s linear infinite;
+      padding-right: 100%;
+      font-size: 0.9rem;
+    }
+    @keyframes ticker {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .container { max-width: 1200px; margin: auto; padding: 20px 16px; }
+
+    /* شريط المباريات */
+    .section-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 12px; border-right: 4px solid var(--accent); padding-right: 10px; }
+    .matches-bar {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 24px;
+    }
+    .matches-bar::-webkit-scrollbar { height: 6px; }
+    .matches-bar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .match-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 220px;
+      flex-shrink: 0;
+    }
+    .match-league { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .badge-live { background: rgba(239, 68, 68, 0.2); color: var(--danger); padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+    .match-teams { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.95rem; }
+    .match-score { background: var(--bg-main); padding: 4px 10px; border-radius: 6px; color: var(--accent); }
+
+    /* أزرار الفلترة */
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .filter-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    /* الخبر الرئيسي */
+    .hero-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      height: 360px;
+      margin-bottom: 28px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+    .hero-card img { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
+    .hero-card:hover img { transform: scale(1.03); }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(11,17,32,0.95) 15%, rgba(11,17,32,0.2) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 24px;
+    }
+    .tag {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 6px;
+      width: fit-content;
+      margin-bottom: 8px;
+    }
+    .hero-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 6px; }
+    .hero-desc { color: var(--text-muted); font-size: 0.95rem; max-width: 750px; }
+
+    /* شبكة الأخبار */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .news-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .news-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .news-card img { width: 100%; height: 180px; object-fit: cover; }
+    .news-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .news-title { font-size: 1.05rem; font-weight: 700; margin: 8px 0; }
+    .news-meta { font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+    /* نافذة قراءة الخبر */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      position: relative;
+    }
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-img { width: 100%; height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+    .share-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      .hero-card { height: 280px; }
+      .hero-title { font-size: 1.2rem; }
+      .search-box { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="logo">⚽ aboali-<span>news</span></div>
+      <input type="text" id="searchInput" class="search-box" placeholder="ابحث عن خبر أو فريق..." />
+    </div>
+  </header>
+
+  <div class="ticker-wrap">
+    <div class="ticker-title">عاجل</div>
+    <div class="ticker-move" id="breakingTicker"></div>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title">مباريات اليوم</h2>
+    <div class="matches-bar" id="matchesBar"></div>
+
+    <div class="filters" id="categoryFilters">
+      <button class="filter-btn active" data-cat="الكل">الكل</button>
+      <button class="filter-btn" data-cat="الدوري الإنجليزي">الدوري الإنجليزي</button>
+      <button class="filter-btn" data-cat="الدوري الإسباني">الدوري الإسباني</button>
+      <button class="filter-btn" data-cat="دوري الأبطال">دوري الأبطال</button>
+      <button class="filter-btn" data-cat="الكرة العربية">الكرة العربية</button>
+    </div>
+
+    <div id="heroSection"></div>
+
+    <h2 class="section-title">أحدث الأخبار</h2>
+    <div class="news-grid" id="newsGrid"></div>
+  </div>
+
+  <div class="modal" id="articleModal">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeModal()">✕</button>
+      <img id="modalImg" class="modal-img" src="" alt="" />
+      <span id="modalTag" class="tag"></span>
+      <h2 id="modalTitle" style="margin: 8px 0;"></h2>
+      <p id="modalDate" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px;"></p>
+      <p id="modalBody" style="line-height: 1.8;"></p>
+      <button class="share-btn" onclick="shareWhatsApp()">مشاركة الخبر عبر واتساب</button>
+    </div>
+  </div>
+
+  <footer>
+    جميع الحقوق محفوظة © 2026 - موقع aboali-news لأخبار كرة القدم
+  </footer>
+
+  <script>
+    const matchesData = [
+      { league: "الدوري الإنجليزي", home: "ليفربول", away: "أرسنال", score: "2 - 1", status: "مباشر", isLive: true },
+      { league: "الدوري الإسباني", home: "ريال مدريد", away: "برشلونة", score: "21:00", status: "اليوم", isLive: false },
+      { league: "دوري الأبطال", home: "بايرن ميونخ", away: "مانشستر سيتي", score: "1 - 1", status: "انتهت", isLive: false },
+      { league: "الكرة العربية", home: "الأهلي", away: "الزمالك", score: "19:30", status: "اليوم", isLive: false }
+    ];
+
+    const newsData = [
+      {
+        id: 1,
+        featured: true,
+        category: "دوري الأبطال",
+        title: "قمة نارية في ربع نهائي دوري أبطال أوروبا وصراع تكتيكي مرتقب",
+        summary: "تترقب جماهير كرة القدم حول العالم مواجهات من العيار الثقيل في الأدوار الإقصائية لدوري الأبطال هذا الأسبوع.",
+        content: "تتجه أنظار عشاق الساحرة المستديرة مساء الليلة نحو الملاعب الأوروبية لمتابعة قمة الأدوار الإقصائية في دوري أبطال أوروبا. واستعدت الفرق بكامل نجومها وسط تصريحات حماسية من المدربين حول جاهزية اللاعبين لحسم بطاقة التأهل مبكراً.",
+        image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=80",
+        time: "منذ 15 دقيقة"
+      },
+      {
+        id: 2,
+        featured: false,
+        category: "الدوري الإنجليزي",
+        title: "صراع الصدارة يشتعل في البريميرليج قبل الجولات الحاسمة",
+        summary: "فارق النقاط يتقلص بين ثلاثي المقدمة بعد جولة شهدت مفاجآت وأهدافاً غزيرة.",
+        content: "اشتعلت المنافسة على لقب الدوري الإنجليزي الممتاز بعد نتائج الجولة الأخيرة، حيث نجح المتصدر في خطف فوز قاتل في الدقائق الأخيرة ليحافظ على فارق النقاط وسط ملاحقة شرسة من أقرب منافسيه.",
+        image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80",
+        time: "منذ ساعة"
+      },
+      {
+        id: 3,
+        featured: false,
+        category: "الدوري الإسباني",
+        title: "استعدادات خاصة للكلاسيكو وتقارير تكشف التشكيل المتوقع للفريقين",
+        summary: "المدربان يضعان اللمسات الأخيرة على الخطة الفنية قبل المواجهة المنتظرة.",
+        content: "اختتم الفريقان تدريباتهما الرئيسية استعداداً لمواجهة الكلاسيكو المرتقبة في الدوري الإسباني، وسط أنباء عن جاهزية العناصر الأساسية وعودة المصابين لدعم خط الوسط والهجوم.",
+        image: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
+        time: "منذ ساعتين"
+      },
+      {
+        id: 4,
+        featured: false,
+        category: "الكرة العربية",
+        title: "حضور جماهيري كامل العدد في قمة الكرة العربية نهاية الأسبوع",
+        summary: "اللجنة المنظمة تعلن نفاد التذاكر بالكامل وتؤكد جاهزية الملعب لاستقبال الجماهير.",
+        content: "أعلنت الجهات المنظمة نفاد جميع تذاكر المباراة المرتقبة في قمة الكرة العربية، مع ترتيبات تنظيمية مكثفة لضمان خروج اللقاء بصورة تليق بتاريخ الناديين وجماهيرهما.",
+        image: "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=800&q=80",
+        time: "منذ 3 ساعات"
+      },
+      {
+        id: 5,
+        featured: false,
+        category: "الدوري الإنجليزي",
+        title: "أرقام قياسية جديدة في صناعة الأهداف هذا الموسم في إنجلترا",
+        summary: "تحليل فني يبرز تفوق الأجنحة الهجومية في صناعة الفرص المحققة.",
+        content: "كشفت الإحصائيات الرسمية للدوري الإنجليزي عن ارتفاع ملحوظ في معدل صناعة الفرص والأهداف خلال الموسم الحالي، بفضل الاعتماد على الضغط العالي والتحولات الهجومية السريعة.",
+        image: "https://images.unsplash.com/photo-1518091043764-c1c4e30ca930?auto=format&fit=crop&w=800&q=80",
+        time: "منذ 5 ساعات"
+      }
+    ];
+
+    let currentCategory = "الكل";
+    let currentArticle = null;
+
+    function init() {
+      document.getElementById("breakingTicker").textContent = newsData.map(n => " • " + n.title).join("   ");
+
+      const matchesBar = document.getElementById("matchesBar");
+      matchesBar.innerHTML = matchesData.map(m => `
+        <div class="match-card">
+          <div class="match-league">
+            <span>${m.league}</span>
+            <span class="${m.isLive ? 'badge-live' : ''}">${m.status}</span>
+          </div>
+          <div class="match-teams">
+            <span>${m.home}</span>
+            <span class="match-score">${m.score}</span>
+            <span>${m.away}</span>
+          </div>
+        </div>
+      `).join("");
+
+      renderNews();
+    }
+
+    function renderNews(searchQuery = "") {
+      const hero = newsData.find(n => n.featured) || newsData[0];
+      document.getElementById("heroSection").innerHTML = `
+        <div class="hero-card" onclick="openModal(${hero.id})">
+          <img src="${hero.image}" alt="${hero.title}">
+          <div class="hero-overlay">
+            <span class="tag">${hero.category}</span>
+            <h1 class="hero-title">${hero.title}</h1>
+            <p class="hero-desc">${hero.summary}</p>
+          </div>
+        </div>
+      `;
+
+      const filtered = newsData.filter(item => {
+        const matchCat = currentCategory === "الكل" || item.category === currentCategory;
+        const matchSearch = item.title.includes(searchQuery) || item.summary.includes(searchQuery);
+        return matchCat && matchSearch;
+      });
+
+      const grid = document.getElementById("newsGrid");
+      grid.innerHTML = filtered.map(item => `
+        <div class="news-card" onclick="openModal(${item.id})">
+          <img src="${item.image}" alt="${item.title}">
+          <div class="news-body">
+            <div>
+              <span class="tag">${item.category}</span>
+              <h3 class="news-title">${item.title}</h3>
+            </div>
+            <div class="news-meta">
+              <span>${item.time}</span>
+              <span style="color: var(--accent);">اقرأ المزيد ←</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.cat;
+        renderNews(document.getElementById("searchInput").value.trim());
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      renderNews(e.target.value.trim());
+    });
+
+    function openModal(id) {
+      currentArticle = newsData.find(n => n.id === id);
+      if (!currentArticle) return;
+      document.getElementById("modalImg").src = currentArticle.image;
+      document.getElementById("modalTag").textContent = currentArticle.category;
+      document.getElementById("modalTitle").textContent = currentArticle.title;
+      document.getElementById("modalDate").textContent = currentArticle.time;
+      document.getElementById("modalBody").textContent = currentArticle.content;
+      document.getElementById("articleModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("articleModal").classList.remove("open");
+    }
+
+    function shareWhatsApp() {
+      if (!currentArticle) return;
+      const text = encodeURIComponent(`${currentArticle.title}\n\nاقرأ التفاصيل على موقع aboali-news:\n${window.location.href}`);
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    }
+
+    init();
+  </script>
+</body>
+</html>
