@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>aboali-news | يلا شوت - مباريات اليوم وأخبار كرة القدم الحقيقية</title>
+  <title>aboali-news | جدول المباريات والبث المباشر وأخبار كرة القدم</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     /* =====================================================================
-       1. المتغيرات والألوان بطابع يلا شوت الكلاسيكي
+       1. المتغيرات والألوان بطابع يلا شوت
        ===================================================================== */
     :root {
       --ys-bg: #12151c;
@@ -287,4 +287,135 @@
     }
 
     .ys-team-logo {
-      width: 3
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .ys-center-box {
+      text-align: center;
+      background-color: var(--ys-header);
+      border: 1px solid var(--ys-border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+    }
+
+    .ys-score {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    .ys-status {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background-color: var(--ys-green-soft);
+      color: var(--ys-green-bright);
+    }
+
+    .ys-status.live {
+      background-color: var(--ys-red-soft);
+      color: #f87171;
+    }
+
+    .ys-status.ended {
+      background-color: rgba(156, 163, 175, 0.15);
+      color: var(--ys-muted);
+    }
+
+    .ys-watch-btn {
+      background-color: var(--ys-green);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ys-watch-btn:hover {
+      background-color: var(--ys-green-bright);
+    }
+
+    /* =====================================================================
+       5. قسم الأخبار والمشغل المنبثق والتذييل
+       ===================================================================== */
+    .ys-news-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background-color: var(--ys-card);
+      border: 1px solid var(--ys-border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      color: var(--ys-muted);
+    }
+
+    .ys-news-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .ys-news-card {
+      background-color: var(--ys-card);
+      border: 1px solid var(--ys-border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ys-news-badge {
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: var(--ys-green-soft);
+      color: var(--ys-green-bright);
+    }
+
+    .ys-news-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .ys-news-desc {
+      font-size: 0.82rem;
+      color: var(--ys-muted);
+    }
+
+    .ys-news-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--ys-green-bright);
+      font-weight: 700;
+      border-top: 1px solid var(--ys-border);
+      padding-top: 8px;
+    }
+
+    .ys-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background-color: rgba(0, 0, 0, 0.88);
+      padding: 14px;
+      overflow-y:
