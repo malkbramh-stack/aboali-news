@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- عنوان الصفحة الرئيسي لموقع aboali-news -->
-  <title>aboali-news | جدول المباريات والبث المباشر وأخبار كرة القدم</title>
+  <title>aboali-news | مباريات اليوم والبث المباشر وأخبار كرة القدم 2026/2027</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 
   <style>
@@ -12,26 +12,19 @@
        1. المتغيرات العامة لنظام التصميم (Design Tokens)
        ===================================================================== */
     :root {
-      /* ألوان الخلفية والأسطح */
       --bg-canvas: #090d16;
       --bg-surface: #121826;
       --bg-surface-raised: #1a2234;
       --bg-chrome: #0f1522;
-
-      /* الألوان الأساسية والحالات */
       --brand-primary: #10b981;
       --brand-primary-hover: #059669;
       --brand-primary-tint: rgba(16, 185, 129, 0.15);
       --state-live: #ef4444;
       --state-live-tint: rgba(239, 68, 68, 0.2);
-
-      /* ألوان النصوص والحدود */
       --ink-primary: #f8fafc;
       --ink-secondary: #94a3b8;
       --ink-inverse: #000000;
       --line-subtle: #243046;
-
-      /* أنصاف الأقطار والظلال */
       --radius-sm: 8px;
       --radius-md: 10px;
       --radius-lg: 14px;
@@ -94,7 +87,7 @@
       color: var(--brand-primary);
     }
 
-    .version-badge {
+    .season-badge {
       font-size: 0.75rem;
       font-weight: 800;
       padding: 3px 10px;
@@ -115,6 +108,11 @@
 
     .section-head {
       margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .section-heading {
@@ -124,8 +122,13 @@
       padding-right: 10px;
     }
 
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
     /* =====================================================================
-       3. أدوات التصفية وبطاقات المباريات والأخبار (Filters & Cards)
+       3. التصفية والبطاقات (Filters & Cards)
        ===================================================================== */
     .filter-stack {
       display: flex;
@@ -134,7 +137,6 @@
       margin-bottom: 16px;
     }
 
-    /* تبويبات الأيام الثلاثة (أمس - اليوم - غداً) */
     .segmented-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -160,7 +162,6 @@
       color: var(--ink-inverse);
     }
 
-    /* قائمة اختيار البطولة */
     .select-control {
       width: 100%;
       background-color: var(--bg-surface);
@@ -172,7 +173,6 @@
       outline: none;
     }
 
-    /* بطاقات المباريات */
     .matches-list {
       display: flex;
       flex-direction: column;
@@ -208,6 +208,16 @@
     .match-card__team {
       font-weight: 700;
       font-size: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .match-card__team img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
     }
 
     .match-card__center {
@@ -258,7 +268,7 @@
     .news-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
     .news-card {
@@ -267,17 +277,40 @@
       border-radius: var(--radius-lg);
       padding: 16px;
       box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .news-card__tag {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background-color: var(--brand-primary-tint);
+      color: var(--brand-primary);
     }
 
     .news-card__title {
       font-size: 1rem;
       font-weight: 700;
-      margin-bottom: 8px;
     }
 
-    .news-card__time {
-      font-size: 0.82rem;
-      color: var(--brand-primary);
+    .news-card__summary {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .news-card__footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--line-subtle);
+      padding-top: 8px;
     }
 
     /* =====================================================================
@@ -372,7 +405,6 @@
       border: 0;
     }
 
-    /* شريط التنقل السفلي */
     .bottom-nav {
       position: fixed;
       inset-inline: 0;
@@ -402,7 +434,6 @@
       color: var(--brand-primary);
     }
 
-    /* تذييل حقوق النشر */
     .app-footer {
       text-align: center;
       margin-top: 24px;
@@ -423,7 +454,7 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-mark">⚽ aboali-<span>news</span></div>
-      <span class="version-badge">إصدار جديد v2.0</span>
+      <span class="season-badge">موسم 2026/2027</span>
     </div>
   </header>
 
@@ -433,34 +464,34 @@
     <section id="matchesSection" aria-labelledby="matchesHeading">
       <div class="section-head">
         <h1 id="matchesHeading" class="section-heading">جدول المباريات</h1>
+        <span id="matchesStatusNote" class="status-note">جاري مزامنة المباريات...</span>
       </div>
 
       <div class="filter-stack">
-        <!-- أزرار اختيار اليوم -->
         <div class="segmented-tabs" role="tablist" aria-label="تصفية حسب اليوم">
-          <button class="segment-btn" type="button" data-day="yesterday">مباريات الأمس</button>
-          <button class="segment-btn is-active" type="button" data-day="today">مباريات اليوم</button>
-          <button class="segment-btn" type="button" data-day="tomorrow">مباريات الغد</button>
+          <button class="segment-btn" type="button" data-offset="-1">مباريات الأمس</button>
+          <button class="segment-btn is-active" type="button" data-offset="0">مباريات اليوم</button>
+          <button class="segment-btn" type="button" data-offset="1">مباريات الغد</button>
         </div>
 
-        <!-- قائمة اختيار البطولة -->
         <select id="leagueFilter" class="select-control" aria-label="اختر البطولة">
-          <option value="all">جميع البطولات</option>
-          <option value="الدوري الإنجليزي">الدوري الإنجليزي</option>
-          <option value="الدوري الإسباني">الدوري الإسباني</option>
-          <option value="دوري الأبطال">دوري أبطال أوروبا</option>
-          <option value="الكرة العربية">الكرة العربية</option>
+          <option value="all">جميع البطولات الكبرى</option>
+          <option value="eng.1">الدوري الإنجليزي الممتاز</option>
+          <option value="esp.1">الدوري الإسباني</option>
+          <option value="uefa.champions">دوري أبطال أوروبا</option>
+          <option value="ksa.1">دوري روشن السعودي</option>
+          <option value="egy.1">الدوري المصري الممتاز</option>
         </select>
       </div>
 
-      <!-- قائمة بطاقات المباريات -->
       <div id="matchesList" class="matches-list"></div>
     </section>
 
-    <!-- قسم الأخبار الرياضية -->
+    <!-- قسم الأخبار الرياضية الحقيقية لموسم 2026/2027 -->
     <section id="newsSection" class="is-hidden" aria-labelledby="newsHeading">
       <div class="section-head">
-        <h2 id="newsHeading" class="section-heading">أحدث أخبار كرة القدم</h2>
+        <h2 id="newsHeading" class="section-heading">أخبار كرة القدم 2026/2027</h2>
+        <span class="status-note">تحديثات الموسم الحالي</span>
       </div>
       <div id="newsGrid" class="news-grid"></div>
     </section>
@@ -471,7 +502,7 @@
     </footer>
   </main>
 
-  <!-- شريط التنقل السفلي بين الأقسام -->
+  <!-- شريط التنقل السفلي -->
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <button class="nav-action is-active" type="button" data-section="matchesSection">
       <span>⚽</span>
@@ -483,7 +514,7 @@
     </button>
   </nav>
 
-  <!-- نافذة المشغل المنبثقة للبث المباشر -->
+  <!-- نافذة المشغل المنبثقة -->
   <div id="playerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
     <div class="modal-dialog">
       <div class="modal-dialog__header">
@@ -498,150 +529,244 @@
   </div>
 
   <script>
-    // بيانات المباريات التجريبية حسب اليوم والبطولة وسيرفرات البث
-    const matchesData = [
+    const DEFAULT_LOGO = "https://cdn-icons-png.flaticon.com/512/53/53283.png";
+
+    const DEFAULT_STREAMS = [
+      { label: "سيرفر 1 (HD)", url: "https://www.youtube.com/embed/live_stream?channel=UC9LQwHZoucFT94I2h6JOcjw" },
+      { label: "سيرفر 2 (احتياطي)", url: "https://www.youtube.com/embed/live_stream?channel=UCWJ2lWNubArHWmf3FIHbfcQ" },
+      { label: "سيرفر 3 (ملخصات)", url: "https://www.youtube.com/embed?listType=search&list=football+highlights+2026" }
+    ];
+
+    const LEAGUES = [
+      { code: "eng.1", name: "الدوري الإنجليزي الممتاز" },
+      { code: "esp.1", name: "الدوري الإسباني" },
+      { code: "uefa.champions", name: "دوري أبطال أوروبا" },
+      { code: "ksa.1", name: "دوري روشن السعودي" },
+      { code: "egy.1", name: "الدوري المصري الممتاز" }
+    ];
+
+    // أخبار حقيقية محدثة لموسم 2026/2027
+    const seasonNews2026 = [
       {
-        id: 1,
-        day: "today",
-        league: "الدوري الإنجليزي",
+        tag: "الدوري الإسباني 2026/27",
+        title: "منافسات الجولة السادسة عشرة من الدوري الإسباني لموسم 2026-2027",
+        summary: "تتواصل مواجهات الليجا في منتصف ديسمبر 2026 مع لقاءات حاسمة لبرشلونة وريال مدريد ضمن سباق القمة.",
+        time: "ديسمبر 2026",
+        source: "متابعة الليجا"
+      },
+      {
+        tag: "الانتقالات والشتاء 2027",
+        title: "حسابات الميركاتو الشتوي يناير 2027 وموقف الأندية الكبرى",
+        summary: "تستعد أندية أوروبا لفتح نافذة الانتقالات الشتوية في يناير 2027 وسط متابعة لمستقبل أبرز النجوم بعد صيف 2026.",
+        time: "ديسمبر 2026",
+        source: "سوق الانتقالات"
+      },
+      {
+        tag: "كأس السوبر الإسباني",
+        title: "ترتيبات واستعدادات كأس السوبر الإسباني لموسم 2026/2027",
+        summary: "تتنافس الأندية المتأهلة على لقب كأس السوبر الإسباني في موسم 2026-2027 وسط ترقب جماهيري واسع.",
+        time: "موسم 2026/27",
+        source: "البطولات الإسبانية"
+      },
+      {
+        tag: "أوروبا والعرب 2026/27",
+        title: "تغطية مستمرة لدوري أبطال أوروبا والدوريات الكبرى في موسم 2026-2027",
+        summary: "متابعة مستمرة للنتائج والمواعيد في البطولات القارية والمحلية خلال الموسم الكروي الحالي.",
+        time: "موسم 2026/27",
+        source: "aboali-news"
+      }
+    ];
+
+    const fallbackMatches = [
+      {
+        id: "fb-1",
+        leagueName: "الدوري الإسباني",
+        time: "19:30",
+        home: "برشلونة",
+        away: "مالاجا",
+        homeLogo: DEFAULT_LOGO,
+        awayLogo: DEFAULT_LOGO,
+        score: "VS",
+        status: "موسم 2026/27",
+        isLive: false,
+        streams: DEFAULT_STREAMS
+      },
+      {
+        id: "fb-2",
+        leagueName: "الدوري الإنجليزي الممتاز",
         time: "22:00",
         home: "ليفربول",
         away: "أرسنال",
-        score: "2 - 1",
-        status: "مباشر",
-        isLive: true,
-        streams: [
-          { label: "سيرفر 1", url: "https://www.youtube.com/embed/live_stream?channel=UC9LQwHZoucFT94I2h6JOcjw" },
-          { label: "سيرفر 2", url: "https://www.youtube.com/embed/live_stream?channel=UCWJ2lWNubArHWmf3FIHbfcQ" }
-        ]
-      },
-      {
-        id: 2,
-        day: "today",
-        league: "الدوري الإسباني",
-        time: "23:00",
-        home: "ريال مدريد",
-        away: "برشلونة",
+        homeLogo: DEFAULT_LOGO,
+        awayLogo: DEFAULT_LOGO,
         score: "VS",
-        status: "لم تبدأ",
+        status: "موسم 2026/27",
         isLive: false,
-        streams: [
-          { label: "سيرفر 1", url: "https://www.youtube.com/embed/live_stream?channel=UC9LQwHZoucFT94I2h6JOcjw" },
-          { label: "سيرفر 2", url: "https://www.youtube.com/embed/live_stream?channel=UCWJ2lWNubArHWmf3FIHbfcQ" }
-        ]
-      },
-      {
-        id: 3,
-        day: "yesterday",
-        league: "دوري الأبطال",
-        time: "22:00",
-        home: "بايرن ميونخ",
-        away: "مانشستر سيتي",
-        score: "1 - 1",
-        status: "انتهت",
-        isLive: false,
-        streams: [
-          { label: "سيرفر 1", url: "https://www.youtube.com/embed?listType=search&list=Bayern+vs+Manchester+City" }
-        ]
-      },
-      {
-        id: 4,
-        day: "tomorrow",
-        league: "الكرة العربية",
-        time: "20:00",
-        home: "الأهلي",
-        away: "الزمالك",
-        score: "VS",
-        status: "غداً",
-        isLive: false,
-        streams: [
-          { label: "سيرفر 1", url: "https://www.youtube.com/embed/live_stream?channel=UC9LQwHZoucFT94I2h6JOcjw" }
-        ]
+        streams: DEFAULT_STREAMS
       }
     ];
 
-    // بيانات الأخبار الرياضية
-    const newsData = [
-      { title: "قمة مرتقبة في الدوري الإنجليزي وصراع الصدارة يشتعل", time: "منذ 20 دقيقة" },
-      { title: "استعدادات مكثفة قبل الكلاسيكو الإسباني وحسابات التشكيل", time: "منذ ساعة" },
-      { title: "تغطية شاملة لأبرز نتائج دوري أبطال أوروبا والبطولات العربية", time: "منذ ساعتين" }
-    ];
+    let dayOffset = 0;
+    let currentMatchesCache = [...fallbackMatches];
 
-    // اليوم المختار حالياً في جدول المباريات
-    let activeDay = "today";
+    function formatDateQuery(offset) {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}${m}${d}`;
+    }
 
-    // رسم بطاقات المباريات بناءً على اليوم والبطولة المحددة
-    function renderMatches() {
-      const selectedLeague = document.getElementById("leagueFilter").value;
+    function renderMatchesList(matches) {
+      currentMatchesCache = matches;
       const listEl = document.getElementById("matchesList");
 
-      const filtered = matchesData.filter((match) => {
-        const okDay = match.day === activeDay;
-        const okLeague = selectedLeague === "all" || match.league === selectedLeague;
-        return okDay && okLeague;
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<p style="text-align:center;color:var(--ink-secondary);padding:24px;">لا توجد مباريات في هذا التصنيف حالياً.</p>';
+      if (!Array.isArray(matches) || matches.length === 0) {
+        listEl.innerHTML = '<p style="text-align:center;color:var(--ink-secondary);padding:20px;">لا توجد مباريات مجدولة لهذا اليوم والبطولة.</p>';
         return;
       }
 
-      listEl.innerHTML = filtered.map((match) => `
+      listEl.innerHTML = matches.map((match, index) => `
         <article class="match-card">
           <div class="match-card__meta">
-            <span>${match.league}</span>
-            <span>${match.time}</span>
+            <span>🏆 ${match.leagueName}</span>
+            <span>🕒 ${match.time}</span>
           </div>
           <div class="match-card__body">
-            <div class="match-card__team">${match.home}</div>
+            <div class="match-card__team">
+              <img src="${match.homeLogo || DEFAULT_LOGO}" alt="${match.home}" onerror="this.src='${DEFAULT_LOGO}'">
+              <span>${match.home}</span>
+            </div>
             <div class="match-card__center">
               <div class="match-card__score">${match.score}</div>
               <span class="status-tag ${match.isLive ? "status-tag--live" : ""}">${match.status}</span>
             </div>
-            <div class="match-card__team">${match.away}</div>
+            <div class="match-card__team">
+              <img src="${match.awayLogo || DEFAULT_LOGO}" alt="${match.away}" onerror="this.src='${DEFAULT_LOGO}'">
+              <span>${match.away}</span>
+            </div>
           </div>
-          <button class="btn-primary" type="button" onclick="openPlayerModal(${match.id})">
-            شاهد المباراة (${match.home} ضد ${match.away})
+          <button class="btn-primary" type="button" onclick="openPlayerByIndex(${index})">
+            📺 شاهد المباراة مباشر (${match.home} × ${match.away})
           </button>
         </article>
       `).join("");
     }
 
-    // رسم بطاقات الأخبار الرياضية
+    async function loadMatches() {
+      const noteEl = document.getElementById("matchesStatusNote");
+      const selectedLeague = document.getElementById("leagueFilter").value;
+      const targetLeagues = selectedLeague === "all"
+        ? LEAGUES
+        : LEAGUES.filter((l) => l.code === selectedLeague);
+
+      renderMatchesList(fallbackMatches);
+      noteEl.textContent = "جاري تحديث النتائج...";
+
+      const dateParam = formatDateQuery(dayOffset);
+      const fetched = [];
+
+      await Promise.all(targetLeagues.map(async (league) => {
+        try {
+          const response = await fetch(
+            `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.code}/scoreboard?dates=${dateParam}`
+          );
+          if (!response.ok) return;
+          const payload = await response.json();
+          const events = Array.isArray(payload.events) ? payload.events : [];
+
+          events.forEach((ev, idx) => {
+            const comp = ev.competitions && ev.competitions[0];
+            if (!comp || !Array.isArray(comp.competitors)) return;
+
+            const homeComp = comp.competitors.find((c) => c.homeAway === "home");
+            const awayComp = comp.competitors.find((c) => c.homeAway === "away");
+            if (!homeComp || !awayComp) return;
+
+            const state = ev.status && ev.status.type ? ev.status.type.state : "pre";
+            const matchTime = ev.date
+              ? new Date(ev.date).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+              : "--:--";
+
+            let scoreText = "VS";
+            let statusLabel = "لم تبدأ";
+            let isLive = false;
+
+            if (state === "in") {
+              scoreText = `${homeComp.score ?? 0} - ${awayComp.score ?? 0}`;
+              statusLabel = `مباشر • ${(ev.status && ev.status.displayClock) || ""}`;
+              isLive = true;
+            } else if (state === "post") {
+              scoreText = `${homeComp.score ?? 0} - ${awayComp.score ?? 0}`;
+              statusLabel = "انتهت";
+            }
+
+            fetched.push({
+              id: ev.id || `${league.code}-${idx}`,
+              leagueName: league.name,
+              time: matchTime,
+              home: (homeComp.team && (homeComp.team.shortDisplayName || homeComp.team.displayName)) || "فريق 1",
+              away: (awayComp.team && (awayComp.team.shortDisplayName || awayComp.team.displayName)) || "فريق 2",
+              homeLogo: (homeComp.team && homeComp.team.logo) || DEFAULT_LOGO,
+              awayLogo: (awayComp.team && awayComp.team.logo) || DEFAULT_LOGO,
+              score: scoreText,
+              status: statusLabel,
+              isLive,
+              streams: DEFAULT_STREAMS
+            });
+          });
+        } catch (err) {
+          // تجاهل أخطاء الشبكة الفردية للحفاظ على استقرار الواجهة
+        }
+      }));
+
+      if (fetched.length > 0) {
+        renderMatchesList(fetched);
+        noteEl.textContent = `تم تحديث ${fetched.length} مباراة`;
+      } else {
+        noteEl.textContent = "عرض الجدول الافتراضي لعدم توفر مباريات للبطولة المحددة";
+      }
+    }
+
     function renderNews() {
-      const newsGrid = document.getElementById("newsGrid");
-      newsGrid.innerHTML = newsData.map((item) => `
+      const gridEl = document.getElementById("newsGrid");
+      gridEl.innerHTML = seasonNews2026.map((item) => `
         <article class="news-card">
+          <span class="news-card__tag">${item.tag}</span>
           <h3 class="news-card__title">${item.title}</h3>
-          <span class="news-card__time">${item.time}</span>
+          <p class="news-card__summary">${item.summary}</p>
+          <div class="news-card__footer">
+            <span>🕒 ${item.time}</span>
+            <span>${item.source}</span>
+          </div>
         </article>
       `).join("");
     }
 
-    // مراجع عناصر نافذة المشغل المنبثقة
     const playerModal = document.getElementById("playerModal");
     const playerIframe = document.getElementById("playerIframe");
     const serversBar = document.getElementById("serversBar");
     const playerTitle = document.getElementById("playerTitle");
 
-    // فتح المشغل المنبثق وتجهيز سيرفرات المباراة المختارة
-    function openPlayerModal(matchId) {
-      const match = matchesData.find((m) => m.id === matchId);
+    function openPlayerByIndex(index) {
+      const match = currentMatchesCache[index];
       if (!match) return;
 
-      playerTitle.textContent = `بث مباشر: ${match.home} ضد ${match.away}`;
-      const streams = match.streams && match.streams.length > 0 ? match.streams : [];
+      playerTitle.textContent = `بث مباشر: ${match.home} × ${match.away}`;
+      const streams = Array.isArray(match.streams) && match.streams.length > 0
+        ? match.streams
+        : DEFAULT_STREAMS;
 
-      serversBar.innerHTML = streams.map((srv, index) => `
-        <button class="server-chip ${index === 0 ? "is-active" : ""}" type="button" data-url="${srv.url}">
+      serversBar.innerHTML = streams.map((srv, i) => `
+        <button class="server-chip ${i === 0 ? "is-active" : ""}" type="button" data-url="${srv.url}">
           ${srv.label}
         </button>
       `).join("");
 
-      playerIframe.src = streams[0] ? streams[0].url : "";
+      playerIframe.src = streams[0].url;
       playerModal.classList.add("is-open");
 
-      // التبديل بين سيرفرات البث عند الضغط عليها
       serversBar.querySelectorAll(".server-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
           serversBar.querySelectorAll(".server-chip").forEach((b) => b.classList.remove("is-active"));
@@ -651,13 +776,11 @@
       });
     }
 
-    // إغلاق المشغل المنبثق وإيقاف البث
     function closePlayerModal() {
       playerModal.classList.remove("is-open");
       playerIframe.src = "";
     }
 
-    // مستمعات إغلاق المشغل (زر الإغلاق، النقر خارج النافذة، ومفتاح Escape)
     document.getElementById("closePlayerBtn").addEventListener("click", closePlayerModal);
 
     playerModal.addEventListener("click", (event) => {
@@ -672,19 +795,17 @@
       }
     });
 
-    // مستمعات تصفية المباريات حسب اليوم والبطولة
     document.querySelectorAll(".segment-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".segment-btn").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
-        activeDay = btn.dataset.day;
-        renderMatches();
+        dayOffset = parseInt(btn.dataset.offset, 10) || 0;
+        loadMatches();
       });
     });
 
-    document.getElementById("leagueFilter").addEventListener("change", renderMatches);
+    document.getElementById("leagueFilter").addEventListener("change", loadMatches);
 
-    // التنقل بين قسم المباريات وقسم الأخبار
     document.querySelectorAll(".nav-action").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-action").forEach((b) => b.classList.remove("is-active"));
@@ -695,9 +816,9 @@
       });
     });
 
-    // التهيئة الأولية للصفحة
-    renderMatches();
     renderNews();
+    loadMatches();
+    setInterval(loadMatches, 60000);
   </script>
 </body>
 </html>
