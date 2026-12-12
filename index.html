@@ -15,15 +15,18 @@
       --bg-item: #1a2234;
       --accent: #10b981;
       --live: #ef4444;
-      --gold: #f59e0b;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #243046;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-    body { background: var(--bg-dark); color: var(--text); padding-bottom: 70px; }
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-dark);
+      color: var(--text);
+      padding-bottom: 80px;
+    }
 
-    /* الهيدر العلوي */
     header {
       background: #0f1522;
       border-bottom: 2px solid var(--accent);
@@ -54,7 +57,6 @@
       display: none;
     }
 
-    /* تبويبات التنقل السفلية للهاتف */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -83,7 +85,6 @@
 
     .container { max-width: 1100px; margin: auto; padding: 16px; }
 
-    /* أزرار أيام المباريات (أمس - اليوم - غداً) */
     .day-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -105,7 +106,6 @@
     }
     .day-btn.active { background: var(--accent); color: #000; }
 
-    /* قائمة الدوريات */
     .league-select {
       width: 100%;
       background: var(--bg-card);
@@ -118,16 +118,13 @@
       outline: none;
     }
 
-    /* بطاقات المباريات بأسلوب يلا شوت */
     .match-row {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
-      transition: 0.2s;
     }
-    .match-row:hover { border-color: var(--accent); }
     .match-top {
       display: flex;
       justify-content: space-between;
@@ -144,4 +141,463 @@
       text-align: center;
       gap: 8px;
     }
-    .team { display: flex; flex-direction: column; align-items: center; gap: 6px; font-
+    .team { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 700; font-size: 0.92rem; }
+    .team img { width: 38px; height: 38px; object-fit: contain; }
+    .score-box {
+      background: var(--bg-item);
+      padding: 6px 14px;
+      border-radius: 10px;
+      min-width: 95px;
+    }
+    .score-num { font-size: 1.2rem; font-weight: 900; color: var(--text); }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+    .status-live { background: rgba(239,68,68,0.2); color: var(--live); }
+    .status-soon { background: rgba(16,185,129,0.15); color: var(--accent); }
+    .status-end { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+    .watch-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: linear-gradient(90deg, #10b981, #059669);
+      color: #000;
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .player-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 300;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .player-modal.open { display: block; }
+    .player-box {
+      max-width: 850px;
+      margin: 20px auto;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .player-header {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .servers-bar {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: var(--bg-item);
+      flex-wrap: wrap;
+    }
+    .server-btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    .server-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .video-wrapper {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      background: #000;
+    }
+    .video-wrapper iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: 0;
+    }
+
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .news-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .news-card img { width: 100%; height: 175px; object-fit: cover; background: #1e293b; }
+    .news-info { padding: 14px; }
+    .news-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; line-height: 1.5; }
+    .news-date { font-size: 0.78rem; color: var(--accent); }
+
+    .loader { text-align: center; padding: 24px; color: var(--muted); font-weight: 700; }
+    .hidden { display: none !important; }
+    footer {
+      text-align: center;
+      padding: 18px;
+      margin-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">⚽ aboali-<span>news</span></div>
+      <button id="installBtn" class="install-btn">📲 تثبيت التطبيق</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="matchesSection">
+      <div class="day-tabs">
+        <button class="day-btn" data-offset="-1">مباريات الأمس</button>
+        <button class="day-btn active" data-offset="0">مباريات اليوم</button>
+        <button class="day-btn" data-offset="1">مباريات الغد</button>
+      </div>
+
+      <select id="leagueSelector" class="league-select">
+        <option value="all">🌍 جميع البطولات والدوريات الكبرى</option>
+        <option value="eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 الدوري الإنجليزي الممتاز</option>
+        <option value="esp.1">🇪🇸 الدوري الإسباني</option>
+        <option value="ita.1">🇮🇹 الدوري الإيطالي</option>
+        <option value="ger.1">🇩🇪 الدوري الألماني</option>
+        <option value="fra.1">🇫🇷 الدوري الفرنسي</option>
+        <option value="uefa.champions">🏆 دوري أبطال أوروبا</option>
+        <option value="ksa.1">🇸🇦 دوري روشن السعودي</option>
+        <option value="egy.1">🇪🇬 الدوري المصري الممتاز</option>
+      </select>
+
+      <div id="matchesContainer"></div>
+    </div>
+
+    <div id="newsSection" class="hidden">
+      <h2 style="margin-bottom: 14px; font-size: 1.2rem;">📰 أحدث أخبار كرة القدم (تحديث تلقائي)</h2>
+      <div id="newsContainer" class="news-grid"></div>
+    </div>
+
+    <footer>
+      Goodbye World | جميع الحقوق محفوظة © 2026 aboali-news
+    </footer>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-tab active" onclick="switchTab('matches', this)">
+      <span>⚽</span>
+      <span>المباريات</span>
+    </button>
+    <button class="nav-tab" onclick="switchTab('news', this)">
+      <span>📰</span>
+      <span>الأخبار</span>
+    </button>
+  </nav>
+
+  <div id="playerModal" class="player-modal">
+    <div class="player-box">
+      <div class="player-header">
+        <h3 id="playerTitle" style="font-size: 1rem;">بث مباشر للمباراة</h3>
+        <button onclick="closePlayer()" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;">✕</button>
+      </div>
+      <div class="servers-bar" id="serversBar"></div>
+      <div class="video-wrapper">
+        <iframe id="streamFrame" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    const customStreams = [
+      { name: "سيرفر 1 (HD رئيسي)", url: "https://www.youtube.com/embed/live_stream?channel=UC9LQwHZoucFT94I2h6JOcjw" },
+      { name: "سيرفر 2 (جودة متوسطة)", url: "https://www.youtube.com/embed/live_stream?channel=UCWJ2lWNubArHWmf3FIHbfcQ" },
+      { name: "سيرفر 3 (ملخصات وأهداف)", url: "https://www.youtube.com/embed?listType=search&list=ملخص+مباريات+اليوم" }
+    ];
+
+    const fallbackMatches = [
+      {
+        league: "الدوري الإنجليزي الممتاز",
+        time: "22:00",
+        homeName: "ليفربول",
+        awayName: "أرسنال",
+        homeLogo: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+        awayLogo: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+        score: "VS",
+        status: "قريباً",
+        statusClass: "status-soon"
+      },
+      {
+        league: "الدوري الإسباني",
+        time: "23:00",
+        homeName: "ريال مدريد",
+        awayName: "برشلونة",
+        homeLogo: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+        awayLogo: "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+        score: "VS",
+        status: "قريباً",
+        statusClass: "status-soon"
+      }
+    ];
+
+    const fallbackNews = [
+      {
+        title: "تغطية مستمرة لأبرز مباريات اليوم وأخبار الانتقالات في الدوريات الكبرى",
+        pubDate: new Date().toISOString(),
+        image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80",
+        link: "#"
+      },
+      {
+        title: "استعدادات الفرق الكبرى وصراع الصدارة في البطولات المحلية والقارية",
+        pubDate: new Date().toISOString(),
+        image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80",
+        link: "#"
+      }
+    ];
+
+    const leaguesList = [
+      { code: "eng.1", name: "الدوري الإنجليزي الممتاز" },
+      { code: "esp.1", name: "الدوري الإسباني" },
+      { code: "ita.1", name: "الدوري الإيطالي" },
+      { code: "ger.1", name: "الدوري الألماني" },
+      { code: "fra.1", name: "الدوري الفرنسي" },
+      { code: "uefa.champions", name: "دوري أبطال أوروبا" },
+      { code: "ksa.1", name: "دوري روشن السعودي" },
+      { code: "egy.1", name: "الدوري المصري الممتاز" }
+    ];
+
+    let dayOffset = 0;
+
+    function getFormattedDate(offset) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}`;
+    }
+
+    function renderMatchCards(list) {
+      return list.map(m => {
+        const title = `${m.homeName} ضد ${m.awayName}`;
+        return `
+          <div class="match-row">
+            <div class="match-top">
+              <span>🏆 ${m.league}</span>
+              <span>${m.time}</span>
+            </div>
+            <div class="match-main">
+              <div class="team">
+                <img src="${m.homeLogo}" alt="" onerror="this.src='https://cdn-icons-png.flaticon.com/512/53/53283.png'">
+                <span>${m.homeName}</span>
+              </div>
+              <div class="score-box">
+                <div class="score-num">${m.score}</div>
+                <span class="status-pill ${m.statusClass}">${m.status}</span>
+              </div>
+              <div class="team">
+                <img src="${m.awayLogo}" alt="" onerror="this.src='https://cdn-icons-png.flaticon.com/512/53/53283.png'">
+                <span>${m.awayName}</span>
+              </div>
+            </div>
+            <button class="watch-btn" onclick="openPlayer('${title.replace(/'/g, '')}')">
+              📺 شاهد المباراة مباشر
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadMatches() {
+      const container = document.getElementById('matchesContainer');
+      container.innerHTML = renderMatchCards(fallbackMatches) + '<div class="loader">جاري تحديث النتائج المباشرة...</div>';
+
+      const selectedLeague = document.getElementById('leagueSelector').value;
+      const dateStr = getFormattedDate(dayOffset);
+      const targetLeagues = selectedLeague === 'all'
+        ? leaguesList
+        : leaguesList.filter(l => l.code === selectedLeague);
+
+      const collected = [];
+
+      await Promise.all(targetLeagues.map(async (league) => {
+        try {
+          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league.code}/scoreboard?dates=${dateStr}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const events = data.events || [];
+
+          events.forEach(ev => {
+            const comp = ev.competitions && ev.competitions[0];
+            if (!comp) return;
+            const home = comp.competitors.find(c => c.homeAway === 'home');
+            const away = comp.competitors.find(c => c.homeAway === 'away');
+            if (!home || !away) return;
+
+            const state = ev.status && ev.status.type ? ev.status.type.state : 'pre';
+            const matchTime = new Date(ev.date).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+            let statusText = matchTime;
+            let statusClass = 'status-soon';
+            let scoreDisplay = 'VS';
+
+            if (state === 'in') {
+              statusText = `مباشر • ${(ev.status && ev.status.displayClock) || ''}`;
+              statusClass = 'status-live';
+              scoreDisplay = `${home.score ?? 0} - ${away.score ?? 0}`;
+            } else if (state === 'post') {
+              statusText = 'انتهت';
+              statusClass = 'status-end';
+              scoreDisplay = `${home.score ?? 0} - ${away.score ?? 0}`;
+            }
+
+            collected.push({
+              league: league.name,
+              time: matchTime,
+              homeName: home.team.shortDisplayName || home.team.displayName,
+              awayName: away.team.shortDisplayName || away.team.displayName,
+              homeLogo: (home.team.logo) || 'https://cdn-icons-png.flaticon.com/512/53/53283.png',
+              awayLogo: (away.team.logo) || 'https://cdn-icons-png.flaticon.com/512/53/53283.png',
+              score: scoreDisplay,
+              status: statusText,
+              statusClass
+            });
+          });
+        } catch (err) {
+          // تجاهل خطأ البطولة الفردية دون إيقاف الباقي
+        }
+      }));
+
+      if (collected.length > 0) {
+        container.innerHTML = renderMatchCards(collected);
+      } else {
+        container.innerHTML = '<div class="loader">لا توجد مباريات مجدولة في هذا اليوم للبطولات المختارة.</div>' + renderMatchCards(fallbackMatches);
+      }
+    }
+
+    function renderNewsCards(items) {
+      return items.slice(0, 12).map(item => {
+        const img = item.thumbnail || (item.enclosure && item.enclosure.link) || item.image || 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80';
+        const pubDate = new Date(item.pubDate || Date.now()).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+        const safeLink = item.link || '#';
+        return `
+          <div class="news-card" onclick="if('${safeLink}' !== '#') window.open('${safeLink}', '_blank')">
+            <img src="${img}" alt="خبر رياضي" onerror="this.src='https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80'">
+            <div class="news-info">
+              <div class="news-title">${item.title}</div>
+              <div class="news-date">🕒 ${pubDate} • اضغط لقراءة التفاصيل</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadRealNews() {
+      const newsContainer = document.getElementById('newsContainer');
+      newsContainer.innerHTML = renderNewsCards(fallbackNews);
+
+      try {
+        const rssUrl = encodeURIComponent('https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9');
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.items && data.items.length > 0) {
+          newsContainer.innerHTML = renderNewsCards(data.items);
+        }
+      } catch (e) {
+        // الإبقاء على الأخبار الاحتياطية عند تعذر الاتصال
+      }
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      if (tab === 'matches') {
+        document.getElementById('matchesSection').classList.remove('hidden');
+        document.getElementById('newsSection').classList.add('hidden');
+      } else {
+        document.getElementById('matchesSection').classList.add('hidden');
+        document.getElementById('newsSection').classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll('.day-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        dayOffset = parseInt(btn.dataset.offset, 10);
+        loadMatches();
+      });
+    });
+
+    document.getElementById('leagueSelector').addEventListener('change', loadMatches);
+
+    function openPlayer(matchTitle) {
+      document.getElementById('playerTitle').textContent = `🔴 بث مباشر: ${matchTitle}`;
+      const serversBar = document.getElementById('serversBar');
+      serversBar.innerHTML = customStreams.map((srv, idx) => `
+        <button class="server-btn ${idx === 0 ? 'active' : ''}" onclick="changeServer('${srv.url}', this)">
+          ${srv.name}
+        </button>
+      `).join('');
+      document.getElementById('streamFrame').src = customStreams[0].url;
+      document.getElementById('playerModal').classList.add('open');
+    }
+
+    function changeServer(url, btn) {
+      document.querySelectorAll('.server-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('streamFrame').src = url;
+    }
+
+    function closePlayer() {
+      document.getElementById('playerModal').classList.remove('open');
+      document.getElementById('streamFrame').src = '';
+    }
+
+    loadMatches();
+    loadRealNews();
+    setInterval(loadMatches, 60000);
+  </script>
+</body>
+</html>
