@@ -40,13 +40,16 @@ tr.z1 td:first-child{box-shadow:inset -4px 0 #16a34a}tr.z2 td:first-child{box-sh
 .tag{font-size:11px;background:var(--bg);border-radius:6px;padding:1px 8px;color:var(--ac);font-weight:700}
 nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font:inherit;font-size:12px;cursor:pointer}nav button i{display:block;font-style:normal;font-size:20px}nav button.on{color:var(--ac);font-weight:700}
+.nbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--mut)}
+.rbtn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.rbtn:disabled{opacity:.65;cursor:not-allowed}
 </style></head><body>
 <div id="ins" class="ins" hidden><span id="it">ثبّت التطبيق على هاتفك</span><button class="ib" id="ib">تثبيت</button><button class="ib" id="ix">✕</button></div>
 <div class="top"><div class="bar"><b>أبو علي <i>نيوز</i></b><button class="ib" id="th">◐</button></div><div class="days" id="days"></div></div>
 <main><div id="bk" class="bk" hidden><div class="sheet"><button class="ib x" id="cx">✕</button><div id="sh"></div></div></div>
 <div id="v1"><div class="chips" id="st"></div><div id="ml"></div></div>
 <div id="v2" hidden><div class="chips" id="lc"></div><div class="card"><table><thead><tr><th>#</th><th style="text-align:start">الفريق</th><th>لعب</th><th>فاز</th><th>تعادل</th><th>خسر</th><th>نقاط</th></tr></thead><tbody id="lt"></tbody></table></div><div class="note" id="ln"></div></div>
-<div id="v3" hidden><div id="arts"></div></div></main>
+<div id="v3" hidden><div class="nbar"><span id="ns">جاهز للتحديث التلقائي</span><button class="rbtn" id="rb" type="button">🔄 تحديث الأخبار الآن</button></div><div id="arts"></div></div></main>
 <nav><button class="on" data-v="1"><i>⚽</i>المباريات</button><button data-v="2"><i>📊</i>الترتيب</button><button data-v="3"><i>📰</i>الأخبار</button></nav>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -117,4 +120,179 @@ function showI(){var done=false;try{done=localStorage.getItem("aan_ins")}catch(e
 var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(ios){$("it").textContent="للتثبيت: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»";$("ib").style.display="none";setTimeout(showI,1500)}
 else setTimeout(function(){if(!dp){$("it").textContent="للتثبيت: افتح قائمة المتصفح ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»";$("ib").style.display="none";showI()}},2500);
-</script></body></html>
+</script>
+<script>
+(function(){
+  var YS_FEEDS = [
+    "https://www.yallakora.com/rss/feed/1",
+    "https://www.yallakora.com/rss/feed/2",
+    "https://www.yallakora.com/rss/feed/0"
+  ];
+  var YS_CACHE_KEY = "aan_ys_auto_news_v1";
+  var YS_INTERVAL_MS = 1800000;
+
+  function ysSanitizeUrl(u){
+    try{
+      var p = new URL(String(u || ""), location.href);
+      return (p.protocol === "https:" || p.protocol === "http:") ? p.href : "#";
+    }catch(e){return "#";}
+  }
+
+  function ysCleanText(s){
+    return String(s || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  }
+
+  function ysFormatDateAr(pubDate){
+    var d = pubDate ? new Date(pubDate) : new Date();
+    if(isNaN(d.getTime())) d = new Date();
+    return d.toLocaleDateString("ar-EG", {timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long"});
+  }
+
+  function ysParseRssXml(xmlText){
+    var items = [];
+    if(!xmlText) return items;
+    try{
+      var doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      var nodes = doc.querySelectorAll("item");
+      for(var i = 0; i < nodes.length; i++){
+        var n = nodes[i];
+        var title = ysCleanText((n.querySelector("title") && n.querySelector("title").textContent) || "");
+        var link = ysSanitizeUrl((n.querySelector("link") && n.querySelector("link").textContent) || "#");
+        var desc = ysCleanText((n.querySelector("description") && n.querySelector("description").textContent) || "");
+        var pubDate = (n.querySelector("pubDate") && n.querySelector("pubDate").textContent) || "";
+        var cat = ysCleanText((n.querySelector("category") && n.querySelector("category").textContent) || "يلا كورة / يلا شوت");
+        if(title){
+          items.push([
+            cat || "يلا شوت",
+            ysFormatDateAr(pubDate),
+            title,
+            desc.slice(0, 180),
+            "",
+            link,
+            "تحديث تلقائي"
+          ]);
+        }
+      }
+    }catch(e){}
+    return items;
+  }
+
+  function ysFetchOneFeed(feedUrl){
+    var proxy1 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedUrl);
+    var proxy2 = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
+
+    return fetch(proxy1)
+      .then(function(r){ if(!r.ok) throw new Error("p1"); return r.text(); })
+      .then(function(txt){
+        var parsed = ysParseRssXml(txt);
+        if(parsed.length) return parsed;
+        throw new Error("empty");
+      })
+      .catch(function(){
+        return fetch(proxy2)
+          .then(function(r){ if(!r.ok) throw new Error("p2"); return r.json(); })
+          .then(function(data){
+            if(!data || !Array.isArray(data.items)) return [];
+            return data.items.map(function(it){
+              return [
+                (Array.isArray(it.categories) && it.categories[0]) ? ysCleanText(it.categories[0]) : "يلا شوت",
+                ysFormatDateAr(it.pubDate),
+                ysCleanText(it.title),
+                ysCleanText(it.description).slice(0, 180),
+                "",
+                ysSanitizeUrl(it.link),
+                "تحديث تلقائي"
+              ];
+            }).filter(function(row){ return Boolean(row[2]); });
+          })
+          .catch(function(){ return []; });
+      });
+  }
+
+  function ysSaveAndMergeNews(fetchedList){
+    if(!Array.isArray(fetchedList) || !fetchedList.length) return false;
+    var existing = [];
+    try{
+      var saved = JSON.parse(localStorage.getItem(YS_CACHE_KEY) || "[]");
+      if(Array.isArray(saved)) existing = saved;
+    }catch(e){}
+
+    var seen = {};
+    var merged = [];
+    fetchedList.concat(existing).forEach(function(item){
+      if(!item || !item[2]) return;
+      var key = item[2];
+      if(!seen[key]){
+        seen[key] = 1;
+        merged.push(item);
+      }
+    });
+
+    merged = merged.slice(0, 40);
+    try{
+      localStorage.setItem(YS_CACHE_KEY, JSON.stringify({ts: Date.now(), items: merged}));
+    }catch(e){}
+
+    if(typeof A !== "undefined" && Array.isArray(A)){
+      var baseOnly = A.filter(function(row){ return row[6] !== "تحديث تلقائي"; });
+      A.length = 0;
+      merged.forEach(function(m){ A.push(m); });
+      baseOnly.forEach(function(b){
+        if(!seen[b[2]]) A.push(b);
+      });
+      if(typeof ra === "function") ra();
+    }
+    return true;
+  }
+
+  function ysRestoreCachedNews(){
+    try{
+      var raw = JSON.parse(localStorage.getItem(YS_CACHE_KEY) || "null");
+      if(raw && Array.isArray(raw.items) && raw.items.length){
+        ysSaveAndMergeNews(raw.items);
+      }
+    }catch(e){}
+  }
+
+  function ysSetStatus(msg){
+    var el = document.getElementById("ns");
+    if(el) el.textContent = msg;
+  }
+
+  function ysTimeNow(){
+    return new Date().toLocaleTimeString("ar-EG", {timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", hour12: true});
+  }
+
+  function ysSyncNews(isManual){
+    var btn = document.getElementById("rb");
+    if(btn) btn.disabled = true;
+    ysSetStatus("جاري تحديث الأخبار...");
+
+    return Promise.all(YS_FEEDS.map(ysFetchOneFeed)).then(function(lists){
+      var combined = [];
+      lists.forEach(function(l){ combined = combined.concat(l); });
+      if(combined.length){
+        ysSaveAndMergeNews(combined);
+        ysSetStatus("آخر تحديث: " + ysTimeNow());
+      } else {
+        ysSetStatus(isManual ? "تعذر جلب أخبار جديدة حالياً (تم عرض المحفوظ)" : "محدّث بالبيانات المحفوظة (" + ysTimeNow() + ")");
+      }
+    }).finally(function(){
+      if(btn) btn.disabled = false;
+    });
+  }
+
+  var refreshBtn = document.getElementById("rb");
+  if(refreshBtn){
+    refreshBtn.addEventListener("click", function(){
+      ysSyncNews(true);
+    });
+  }
+
+  ysRestoreCachedNews();
+  ysSyncNews(false);
+  setInterval(function(){ ysSyncNews(false); }, YS_INTERVAL_MS);
+})();
+</script>
+
+</body></html>
