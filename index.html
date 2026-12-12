@@ -3,27 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>aboali-news | إصدار جديد - مباريات اليوم وأخبار الكرة</title>
+  <!-- عنوان الصفحة الرئيسي لموقع aboali-news -->
+  <title>aboali-news | جدول المباريات والبث المباشر وأخبار كرة القدم</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 
   <style>
     /* =====================================================================
-       1. المتغيرات العامة (Design Tokens)
+       1. المتغيرات العامة لنظام التصميم (Design Tokens)
        ===================================================================== */
     :root {
+      /* ألوان الخلفية والأسطح */
       --bg-canvas: #090d16;
       --bg-surface: #121826;
       --bg-surface-raised: #1a2234;
       --bg-chrome: #0f1522;
+
+      /* الألوان الأساسية والحالات */
       --brand-primary: #10b981;
       --brand-primary-hover: #059669;
       --brand-primary-tint: rgba(16, 185, 129, 0.15);
       --state-live: #ef4444;
       --state-live-tint: rgba(239, 68, 68, 0.2);
+
+      /* ألوان النصوص والحدود */
       --ink-primary: #f8fafc;
       --ink-secondary: #94a3b8;
       --ink-inverse: #000000;
       --line-subtle: #243046;
+
+      /* أنصاف الأقطار والظلال */
       --radius-sm: 8px;
       --radius-md: 10px;
       --radius-lg: 14px;
@@ -32,7 +40,7 @@
     }
 
     /* =====================================================================
-       2. التنسيق العام والتخطيط (Base & Layout)
+       2. التنسيق العام وتخطيط الصفحة (Base & Page Layout)
        ===================================================================== */
     *,
     *::before,
@@ -58,6 +66,7 @@
       font-family: inherit;
     }
 
+    /* الشريط العلوي الثابت */
     .app-header {
       position: sticky;
       top: 0;
@@ -95,6 +104,7 @@
       border: 1px solid var(--brand-primary);
     }
 
+    /* حاوية المحتوى الرئيسية */
     .app-main {
       flex: 1;
       width: 100%;
@@ -115,7 +125,7 @@
     }
 
     /* =====================================================================
-       3. التصفية والبطاقات (Filters & Cards)
+       3. أدوات التصفية وبطاقات المباريات والأخبار (Filters & Cards)
        ===================================================================== */
     .filter-stack {
       display: flex;
@@ -124,6 +134,7 @@
       margin-bottom: 16px;
     }
 
+    /* تبويبات الأيام الثلاثة (أمس - اليوم - غداً) */
     .segmented-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -149,6 +160,7 @@
       color: var(--ink-inverse);
     }
 
+    /* قائمة اختيار البطولة */
     .select-control {
       width: 100%;
       background-color: var(--bg-surface);
@@ -160,6 +172,7 @@
       outline: none;
     }
 
+    /* بطاقات المباريات */
     .matches-list {
       display: flex;
       flex-direction: column;
@@ -241,6 +254,7 @@
       background-color: var(--brand-primary-hover);
     }
 
+    /* شبكة بطاقات الأخبار */
     .news-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -267,7 +281,7 @@
     }
 
     /* =====================================================================
-       4. نافذة المشغل المنبثقة والتنقل والتذييل
+       4. نافذة المشغل المنبثقة وشريط التنقل والتذييل (Modal, Nav & Footer)
        ===================================================================== */
     .modal-backdrop {
       display: none;
@@ -358,6 +372,7 @@
       border: 0;
     }
 
+    /* شريط التنقل السفلي */
     .bottom-nav {
       position: fixed;
       inset-inline: 0;
@@ -387,6 +402,7 @@
       color: var(--brand-primary);
     }
 
+    /* تذييل حقوق النشر */
     .app-footer {
       text-align: center;
       margin-top: 24px;
@@ -403,6 +419,7 @@
 </head>
 <body>
 
+  <!-- رأس الموقع -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-mark">⚽ aboali-<span>news</span></div>
@@ -410,19 +427,23 @@
     </div>
   </header>
 
+  <!-- المحتوى الرئيسي -->
   <main class="app-main">
+    <!-- قسم جدول المباريات -->
     <section id="matchesSection" aria-labelledby="matchesHeading">
       <div class="section-head">
         <h1 id="matchesHeading" class="section-heading">جدول المباريات</h1>
       </div>
 
       <div class="filter-stack">
+        <!-- أزرار اختيار اليوم -->
         <div class="segmented-tabs" role="tablist" aria-label="تصفية حسب اليوم">
           <button class="segment-btn" type="button" data-day="yesterday">مباريات الأمس</button>
           <button class="segment-btn is-active" type="button" data-day="today">مباريات اليوم</button>
           <button class="segment-btn" type="button" data-day="tomorrow">مباريات الغد</button>
         </div>
 
+        <!-- قائمة اختيار البطولة -->
         <select id="leagueFilter" class="select-control" aria-label="اختر البطولة">
           <option value="all">جميع البطولات</option>
           <option value="الدوري الإنجليزي">الدوري الإنجليزي</option>
@@ -432,9 +453,11 @@
         </select>
       </div>
 
+      <!-- قائمة بطاقات المباريات -->
       <div id="matchesList" class="matches-list"></div>
     </section>
 
+    <!-- قسم الأخبار الرياضية -->
     <section id="newsSection" class="is-hidden" aria-labelledby="newsHeading">
       <div class="section-head">
         <h2 id="newsHeading" class="section-heading">أحدث أخبار كرة القدم</h2>
@@ -442,11 +465,13 @@
       <div id="newsGrid" class="news-grid"></div>
     </section>
 
+    <!-- تذييل حقوق النشر -->
     <footer class="app-footer">
       Goodbye World | جميع الحقوق محفوظة © 2026 aboali-news
     </footer>
   </main>
 
+  <!-- شريط التنقل السفلي بين الأقسام -->
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <button class="nav-action is-active" type="button" data-section="matchesSection">
       <span>⚽</span>
@@ -458,6 +483,7 @@
     </button>
   </nav>
 
+  <!-- نافذة المشغل المنبثقة للبث المباشر -->
   <div id="playerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
     <div class="modal-dialog">
       <div class="modal-dialog__header">
@@ -472,6 +498,7 @@
   </div>
 
   <script>
+    // بيانات المباريات التجريبية حسب اليوم والبطولة وسيرفرات البث
     const matchesData = [
       {
         id: 1,
@@ -533,14 +560,17 @@
       }
     ];
 
+    // بيانات الأخبار الرياضية
     const newsData = [
       { title: "قمة مرتقبة في الدوري الإنجليزي وصراع الصدارة يشتعل", time: "منذ 20 دقيقة" },
       { title: "استعدادات مكثفة قبل الكلاسيكو الإسباني وحسابات التشكيل", time: "منذ ساعة" },
       { title: "تغطية شاملة لأبرز نتائج دوري أبطال أوروبا والبطولات العربية", time: "منذ ساعتين" }
     ];
 
+    // اليوم المختار حالياً في جدول المباريات
     let activeDay = "today";
 
+    // رسم بطاقات المباريات بناءً على اليوم والبطولة المحددة
     function renderMatches() {
       const selectedLeague = document.getElementById("leagueFilter").value;
       const listEl = document.getElementById("matchesList");
@@ -577,6 +607,7 @@
       `).join("");
     }
 
+    // رسم بطاقات الأخبار الرياضية
     function renderNews() {
       const newsGrid = document.getElementById("newsGrid");
       newsGrid.innerHTML = newsData.map((item) => `
@@ -587,11 +618,13 @@
       `).join("");
     }
 
+    // مراجع عناصر نافذة المشغل المنبثقة
     const playerModal = document.getElementById("playerModal");
     const playerIframe = document.getElementById("playerIframe");
     const serversBar = document.getElementById("serversBar");
     const playerTitle = document.getElementById("playerTitle");
 
+    // فتح المشغل المنبثق وتجهيز سيرفرات المباراة المختارة
     function openPlayerModal(matchId) {
       const match = matchesData.find((m) => m.id === matchId);
       if (!match) return;
@@ -608,6 +641,7 @@
       playerIframe.src = streams[0] ? streams[0].url : "";
       playerModal.classList.add("is-open");
 
+      // التبديل بين سيرفرات البث عند الضغط عليها
       serversBar.querySelectorAll(".server-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
           serversBar.querySelectorAll(".server-chip").forEach((b) => b.classList.remove("is-active"));
@@ -617,11 +651,13 @@
       });
     }
 
+    // إغلاق المشغل المنبثق وإيقاف البث
     function closePlayerModal() {
       playerModal.classList.remove("is-open");
       playerIframe.src = "";
     }
 
+    // مستمعات إغلاق المشغل (زر الإغلاق، النقر خارج النافذة، ومفتاح Escape)
     document.getElementById("closePlayerBtn").addEventListener("click", closePlayerModal);
 
     playerModal.addEventListener("click", (event) => {
@@ -636,6 +672,7 @@
       }
     });
 
+    // مستمعات تصفية المباريات حسب اليوم والبطولة
     document.querySelectorAll(".segment-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".segment-btn").forEach((b) => b.classList.remove("is-active"));
@@ -647,6 +684,7 @@
 
     document.getElementById("leagueFilter").addEventListener("change", renderMatches);
 
+    // التنقل بين قسم المباريات وقسم الأخبار
     document.querySelectorAll(".nav-action").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-action").forEach((b) => b.classList.remove("is-active"));
@@ -657,6 +695,7 @@
       });
     });
 
+    // التهيئة الأولية للصفحة
     renderMatches();
     renderNews();
   </script>
