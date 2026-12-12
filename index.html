@@ -260,6 +260,7 @@
 
     .loader { text-align: center; padding: 30px; color: var(--muted); font-weight: 700; }
     .hidden { display: none !important; }
+    footer { text-align: center; padding: 18px; color: var(--muted); font-size: 0.82rem; }
   </style>
 </head>
 <body>
@@ -305,6 +306,10 @@
       </div>
     </div>
   </div>
+
+  <footer>
+    Goodbye World | aboali-news © 2026
+  </footer>
 
   <!-- شريط التنقل السفلي -->
   <nav class="bottom-nav">
@@ -413,7 +418,7 @@
             const comp = ev.competitions[0];
             const home = comp.competitors.find(c => c.homeAway === 'home');
             const away = comp.competitors.find(c => c.homeAway === 'away');
-            const state = ev.status.type.state; // pre, in, post
+            const state = ev.status.type.state;
             const matchTime = new Date(ev.date).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
             let statusText = matchTime;
@@ -471,7 +476,6 @@
     // ========================================================
     async function loadRealNews() {
       const newsContainer = document.getElementById('newsContainer');
-      // جلب أخبار رياضية عربية حقيقية من خلاصة RSS محدثة باستمرار
       const rssUrl = encodeURIComponent('https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9');
       try {
         const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
@@ -547,7 +551,6 @@
       document.getElementById('streamFrame').src = '';
     }
 
-    // تشغيل تلقائي عند فتح التطبيق + تحديث النتائج المباشرة كل 60 ثانية
     loadMatches();
     loadRealNews();
     setInterval(loadMatches, 60000);
