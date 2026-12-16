@@ -198,6 +198,58 @@ html[data-theme='light'] .ticker-bar {
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
 }
 
+img.brand-logo {
+  object-fit: cover;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+/* ---------- شريط البث التحريري (full-bleed) ---------- */
+.hero-banner {
+  position: relative;
+  overflow: hidden;
+  border-block-end: 1px solid var(--border);
+}
+
+.hero-banner a {
+  display: block;
+  position: relative;
+}
+
+.hero-banner img {
+  width: 100%;
+  max-height: 440px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+.hero-banner:hover img {
+  transform: scale(1.02);
+}
+
+.banner-cta {
+  position: absolute;
+  bottom: 18px;
+  inset-inline-start: 4%;
+  background: rgba(7, 11, 20, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  border: 1px solid rgba(245, 197, 24, 0.55);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  transition: 0.25s;
+}
+
+.hero-banner:hover .banner-cta {
+  background: rgba(16, 185, 129, 0.9);
+  border-color: transparent;
+  color: #04170f;
+}
+
 .brand-text {
   display: flex;
   flex-direction: column;
@@ -1120,6 +1172,12 @@ html[data-theme='light'] .ticker-bar {
   color: var(--muted);
   margin-top: 6px;
   font-size: 0.95rem;
+}
+
+.updated-line {
+  font-size: 0.8rem !important;
+  color: var(--muted-2) !important;
+  margin-top: 4px !important;
 }
 
 /* ---------- زر العودة للأعلى ---------- */

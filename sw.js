@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aboali-news-v3';
+const CACHE_NAME = 'aboali-news-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,13 @@ const CORE_ASSETS = [
   './matches.html',
   './article.html',
   './css/style.css',
-  './js/data.js',
+  './js/core-data.js',
+  './js/news-data.js',
   './js/app.js',
   './manifest.json',
+  './images/player-logo.png',
+  './images/broadcast-banner.jpg',
   './images/hero.jpg',
-  './images/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

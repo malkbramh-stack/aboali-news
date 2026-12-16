@@ -354,7 +354,9 @@ function initArticlePage() {
     <span class="tag ${article.breaking ? 'breaking' : ''}">${article.breaking ? 'خبر عاجل' : esc(article.catLabel)}</span>
     <h1>${esc(article.title)}</h1>
     <div class="article-meta">
-      <span>✍️ ${esc(article.author)}</span>
+      ${article.sourceUrl
+        ? `<a href="${article.sourceUrl}" target="_blank" rel="noopener">📌 المصدر: ${esc(article.source || article.author)}</a>`
+        : `<span>📌 ${esc(article.source || article.author)}</span>`}
       <span>📅 ${formatFullDate(article.date)}</span>
       <span>⏱ ${article.read} دقائق قراءة</span>
       <span>👁 ${1200 + article.read * 347} مشاهدة</span>
@@ -397,12 +399,23 @@ function registerSW() {
   }
 }
 
+/* ---------- تاريخ آخر تحديث ---------- */
+function renderUpdatedAt() {
+  const els = $$('[data-updated]');
+  if (!els.length) return;
+  const stamp = typeof NEWS_UPDATED_AT !== 'undefined' ? NEWS_UPDATED_AT
+    : (typeof DATA_AS_OF !== 'undefined' ? DATA_AS_OF : null);
+  if (!stamp) return;
+  els.forEach((el) => { el.textContent = `🕒 آخر تحديث: ${formatFullDate(stamp)}`; });
+}
+
 /* ---------- التشغيل ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNav();
   initToTop();
   renderTicker();
+  renderUpdatedAt();
 
   const page = document.body.dataset.page;
   if (page === 'home') initHome();
