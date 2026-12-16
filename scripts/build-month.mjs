@@ -11,9 +11,9 @@ const OUT = path.join(ROOT, 'js', 'month-fixtures.js');
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-function slugId(fx) {
+function slugId(day, fx) {
   const strip = (s) => String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '-');
-  return (fx.d + '-' + strip(fx.h) + '-' + strip(fx.a)).slice(0, 80);
+  return (day + '-' + strip(fx.h) + '-' + strip(fx.a)).slice(0, 80);
 }
 
 async function main() {
@@ -32,7 +32,7 @@ async function main() {
     }
     if (!Array.isArray(arr) || !arr.length) continue;
     days.push(day);
-    for (const fx of arr) all.push({ id: slugId(fx), d: day, lg: fx.lg || '', h: fx.h, a: fx.a, t: fx.t || '', s: fx.s || 'upcoming', sc: fx.sc || null, pen: fx.pen || null, mi: fx.mi == null ? null : fx.mi, ch: fx.ch || '', u: fx.u || '' });
+    for (const fx of arr) all.push({ id: slugId(day, fx), d: day, lg: fx.lg || '', h: fx.h, a: fx.a, t: fx.t || '', s: fx.s || 'upcoming', sc: fx.sc || null, pen: fx.pen || null, mi: fx.mi == null ? null : fx.mi, ch: fx.ch || '', u: fx.u || '' });
   }
   all.sort((x, y) => (x.d + x.t + x.h).localeCompare(y.d + y.t + y.h) || x.lg.localeCompare(y.lg));
 

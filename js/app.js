@@ -107,7 +107,7 @@ function newsCardHTML(n, { horizontal = false } = {}) {
   return `
     <article class="news-card${horizontal ? ' horizontal' : ''}">
       <a class="thumb" href="article.html?id=${n.id}" tabindex="-1" aria-hidden="true">
-        <img src="${n.image}" alt="" loading="lazy">
+        <img class="img-fade" src="${n.image}" alt="" loading="lazy" decoding="async">
         ${n.breaking ? '<span class="tag breaking">عاجل</span>' : `<span class="tag">${esc(n.catLabel)}</span>`}
       </a>
       <div class="card-body">
@@ -119,6 +119,17 @@ function newsCardHTML(n, { horizontal = false } = {}) {
         </div>
       </div>
     </article>`;
+}
+
+function predButtonsHTML(pid, homeShort, awayShort) {
+  const preds = (typeof AccountAPI !== 'undefined' && AccountAPI) ? AccountAPI.getPredictions() : {};
+  const cur = (preds[pid] || {}).pick;
+  return `<div class="pred-row" data-pred-id="${esc(pid)}">
+    <span class="pred-label">توقعك للفائز:</span>
+    <button type="button" data-pred="h" class="${cur === 'h' ? 'on' : ''}">فوز ${esc(homeShort)}</button>
+    <button type="button" data-pred="d" class="${cur === 'd' ? 'on' : ''}">تعادل</button>
+    <button type="button" data-pred="a" class="${cur === 'a' ? 'on' : ''}">فوز ${esc(awayShort)}</button>
+  </div>`;
 }
 
 function matchCardHTML(m) {
@@ -155,6 +166,7 @@ function matchCardHTML(m) {
         <span>📺 ${esc(m.channel)}</span>
         <a class="watch-link" href="${watchUrl(d)}" target="_blank" rel="noopener">🎬 شاهد على دراما لايف</a>
       </div>
+      ${m.status === 'upcoming' ? predButtonsHTML('m-' + m.id, m.home.short, m.away.short) : ''}
     </article>`;
 }
 
@@ -204,6 +216,7 @@ function fixtureCardHTML(f) {
         <a class="watch-link" href="https://mobikora.app/matches/${f.d}" target="_blank" rel="noopener">🎬 دراما لايف</a>
         ${f.u ? `<a class="watch-link details-link" href="${esc(f.u)}" target="_blank" rel="noopener">📊 التفاصيل</a>` : ''}
       </div>
+      ${f.s === 'upcoming' ? predButtonsHTML('f-' + f.id, f.h, f.a) : ''}
     </article>`;
 }
 
@@ -346,12 +359,55 @@ function initNewsPage() {
   });
 
   const input = $('#searchInput');
+  const suggestBox = $('#searchSuggest');
+  let debounceTimer = null;
+
+  function hideSuggest() {
+    if (suggestBox) { suggestBox.classList.add('hide'); suggestBox.innerHTML = ''; }
+  }
+
+  function showSuggest(q) {
+    if (!suggestBox) return;
+    const qq = q.trim();
+    if (qq.length < 2) { hideSuggest(); return; }
+    const hits = NEWS.filter((n) => n.title.includes(qq) || n.excerpt.includes(qq)).slice(0, 6);
+    if (!hits.length) { hideSuggest(); return; }
+    suggestBox.innerHTML = hits.map((n) =>
+      `<button type="button" data-idx="${NEWS.indexOf(n)}">${esc(n.title)}<span class="sg-cat">${esc(n.catLabel)}</span></button>`
+    ).join('');
+    suggestBox.classList.remove('hide');
+  }
+
   if (input) {
     input.addEventListener('input', () => {
-      query = input.value;
-      visible = 9;
-      render();
+      // debounce — لا نبحث إلا بعد توقف الكتابة250 مللي (أداء أفضل على النت الضعيف)
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        query = input.value;
+        visible = 9;
+        render();
+        showSuggest(query);
+      }, 250);
     });
+    input.addEventListener('focus', () => { if (input.value.trim().length >= 2) showSuggest(input.value); });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrap')) hideSuggest();
+    });
+    if (suggestBox) {
+      suggestBox.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-idx]');
+        if (!btn) return;
+        const picked = NEWS[Number(btn.dataset.idx)];
+        if (!picked) return;
+        input.value = picked.title;
+        query = input.value;
+        visible = 9;
+        render();
+        hideSuggest();
+        input.focus();
+      });
+    }
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSuggest(); });
   }
 
   const more = $('#loadMore');
@@ -361,6 +417,59 @@ function initNewsPage() {
 }
 
 /* ---------- صفحة المباريات: الشهر كاملاً ---------- */
+/* ---------- طلب موحّد (يمنع إرسال نفس الطلب مرتين في نفس الوقت) ---------- */
+const _inflight = new Map();
+function dedupedFetch(url, opts) {
+  if (_inflight.has(url)) return _inflight.get(url);
+  const p = fetch(url, opts)
+    .catch((e) => { throw e; })
+    .finally(() => { setTimeout(() => _inflight.delete(url), 1500); });
+  _inflight.set(url, p);
+  return p;
+}
+
+/* ---------- فيديو أبرز الأهداف في خلفية الرئيسية ---------- */
+const HERO_CLIPS = [
+  ['https://videos.pexels.com/video-files/6084025/6084025-hd_1920_1080_25fps.mp4',
+    'https://videos.pexels.com/video-files/6084025/6084025-uhd_2560_1440_25fps.mp4'],
+  ['https://videos.pexels.com/video-files/6078263/6078263-hd_1920_1080_25fps.mp4',
+    'https://videos.pexels.com/video-files/6078263/6078263-uhd_2560_1440_25fps.mp4'],
+  ['https://videos.pexels.com/video-files/6078270/6078270-hd_1920_1080_25fps.mp4',
+    'https://videos.pexels.com/video-files/6078270/6078270-uhd_2560_1440_25fps.mp4'],
+];
+
+function initHeroVideo() {
+  const video = $('#heroVideo');
+  const banner = $('#heroBanner');
+  if (!video || !banner) return;
+  // لا تشغيل في بيئات لا تدعم الفيديو (بيئات الاختبار/المتصفحات القديمة)
+  if (typeof video.canPlayType !== 'function' || !video.canPlayType('video/mp4')) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  let clipIdx = 0;
+  let urlIdx = 0;
+
+  function tryLoad() {
+    if (clipIdx >= HERO_CLIPS.length) { clipIdx = 0; urlIdx = 0; } // دورة مستمرة
+    const urls = HERO_CLIPS[clipIdx];
+    if (urlIdx >= urls.length) { clipIdx++; urlIdx = 0; return tryLoad(); }
+    video.src = urls[urlIdx++];
+    video.load();
+    const p = video.play();
+    if (p && p.catch) p.catch(() => { /* autoplay محظور — يبقى البانر */ });
+  }
+
+  video.addEventListener('playing', () => banner.classList.add('video-on'));
+  video.addEventListener('error', () => { tryLoad(); });
+  video.addEventListener('ended', () => { clipIdx++; urlIdx = 0; tryLoad(); });
+  // أوقف التحميل للكاميرا خلف التبويب لتوفير البيانات (نت ضعيف)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) video.pause();
+    else { const p = video.play(); if (p && p.catch) p.catch(() => {}); }
+  });
+  tryLoad();
+}
+
 /* ---------- جلب عبر متصفح المستخدم (best-effort عبر وسطاء CORS) ---------- */
 const PROXY_CHAIN = [
   (u) => u, // مباشر — ينجح فقط لو سمح btolat بـ CORS
@@ -376,7 +485,7 @@ async function fetchBtolatDay(dateIso) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 9000);
-      const res = await fetch(wrap(target), { signal: controller.signal });
+      const res = await dedupedFetch(wrap(target), { signal: controller.signal });
       clearTimeout(timer);
       if (!res || !res.ok) continue;
       const html = await res.text();
@@ -610,7 +719,7 @@ async function renderLive() {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 6000);
-      const res = await fetch(src.url, { signal: controller.signal });
+      const res = await dedupedFetch(src.url, { signal: controller.signal });
       clearTimeout(timer);
       if (!res.ok) continue;
       const json = await res.json();
@@ -653,6 +762,144 @@ function initLive() {
   setInterval(() => {
     if (document.visibilityState === 'visible') renderLive();
   }, 60000);
+}
+
+/* ---------- صفحة الدوريات ---------- */
+function leagueEmblemHTML(lg, size) {
+  const initials = lg.name.replace(/^(ال|دوري |كأس )/, '').trim().slice(0, 2);
+  const px = size || 52;
+  return `<span class="league-emblem" style="background:linear-gradient(135deg, ${lg.color}, ${lg.color}99); width:${px}px; height:${px}px; font-size:${Math.round(px * 0.34)}px" aria-hidden="true">${esc(initials)}</span>`;
+}
+
+function clubBadgeHTML(name) {
+  return `<span class="club-badge" style="background:${hashColor(name)}">${esc(teamInitials(name))}</span>`;
+}
+
+function standingsFor(league) {
+  const tables = (typeof STANDINGS_DATA !== 'undefined' && STANDINGS_DATA) ? (STANDINGS_DATA.tables || {}) : {};
+  if (tables[league.id] && tables[league.id].length) return { rows: tables[league.id], src: 'محدَّث تلقائياً (ESPN)' };
+  const legacy = (typeof STANDINGS !== 'undefined' ? STANDINGS : []).find((t) => t.league === league.name);
+  if (legacy && legacy.rows && legacy.rows.length) return { rows: legacy.rows, src: 'محدَّث يدوياً —2026' };
+  return null;
+}
+
+function standingsTableHTML(rows) {
+  const body = rows.map((r, i) => {
+    const pos = i + 1;
+    const cls = pos <= 4 ? 'top4' : (pos > rows.length - 3 ? 'releg' : '');
+    const gd = r.gd != null ? r.gd : '—';
+    return `<tr class="${cls}">
+      <td>${pos}</td>
+      <td class="team">${clubBadgeHTML(r.team)}${esc(r.team)}</td>
+      <td>${r.p ?? '—'}</td>
+      <td>${r.w ?? '—'}</td>
+      <td>${r.d ?? '—'}</td>
+      <td>${r.l ?? '—'}</td>
+      <td>${gd}</td>
+      <td><strong>${r.pts ?? '—'}</strong></td>
+    </tr>`;
+  }).join('');
+  return `<div class="standings-wrap"><table>
+    <thead><tr><th>#</th><th>الفريق</th><th>ل</th><th>ف</th><th>ت</th><th>خ</th><th>فارق</th><th>نقاط</th></tr></thead>
+    <tbody>${body}</tbody>
+  </table></div>`;
+}
+
+function renderLeagueDetail(lg) {
+  const box = $('#leagueDetail');
+  if (!box) return;
+  const st = standingsFor(lg);
+  const clubsHTML = lg.clubs.map((c) => {
+    const info = (typeof CLUB_STADIUMS !== 'undefined' ? CLUB_STADIUMS : {})[c];
+    const title = info ? `${info.stadium} — سعة ${info.capacity.toLocaleString('ar-EG')} — ${info.city}` : c;
+    return `<span class="club-chip" title="${esc(title)}">${clubBadgeHTML(c)}${esc(c)}</span>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="league-detail-head">
+      ${leagueEmblemHTML(lg, 64)}
+      <div>
+        <h2 style="margin:0">${esc(lg.name)}</h2>
+        <div class="lc-sub">${lg.emoji} ${esc(lg.country)} — ${lg.clubs.length} نادياً ${lg.type === 'cup' ? '· بطولة كأس' : ''}</div>
+      </div>
+      <button class="chip" id="leagueBack" style="margin-inline-start:auto">↗ رجوع للكل</button>
+    </div>
+
+    ${st ? `
+      <h3 style="margin:18px 0 8px">جدول الترتيب</h3>
+      ${standingsTableHTML(st.rows)}
+      <div class="data-note">📊 المصدر: ${esc(st.src)} — يتجدد يومياً عبر GitHub Actions</div>
+    ` : `
+      <div class="data-note">⏳ جدول الترتيب لهذا الدوري قيد الإعداد — يُضاف تلقائياً مع التحديث اليومي، أو تابعه الآن عبر:
+        <a href="${lg.wiki}" target="_blank" rel="noopener" style="color:#f5c518">ويكيبيديا ↗</a>
+        ${lg.espn ? ` · <a href="https://www.espn.com/soccer/standings/_/league/${lg.espn}" target="_blank" rel="noopener" style="color:#f5c518">ESPN ↗</a>` : ''}
+      </div>`}
+
+    <h3 style="margin:20px 0 6px">الأندية</h3>
+    <div class="clubs-chip-wrap">${clubsHTML}</div>
+
+    <div class="league-actions">
+      <a class="btn btn-ghost" href="${lg.wiki}" target="_blank" rel="noopener">📖 ويكيبيديا — الألقاب والتفاصيل</a>
+      ${lg.espn ? `<a class="btn btn-ghost" href="https://www.espn.com/soccer/standings/_/league/${lg.espn}" target="_blank" rel="noopener">📊 الترتيب الكامل على ESPN</a>` : ''}
+      <a class="btn btn-ghost" href="news.html?q=${encodeURIComponent(lg.name)}">📰 أخبار الدوري</a>
+      <a class="btn btn-ghost" href="matches.html">⚽ المباريات القادمة</a>
+    </div>
+    <div class="data-note">🏟️ الاستادات والسعات لأشهر الأندية موضّحة عند مرور المؤشر على اسم النادي. تفاصيل اللاعبين والانتقالات والتشكيلات عبر روابط ويكيبيديا وESPN أعلاه.</div>
+  `;
+
+  box.classList.remove('hide');
+  const back = $('#leagueBack');
+  if (back) back.addEventListener('click', () => {
+    box.classList.add('hide');
+    box.innerHTML = '';
+    const grid = $('#leaguesGrid');
+    if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function initLeaguesPage() {
+  const grid = $('#leaguesGrid');
+  if (!grid || typeof LEAGUES === 'undefined') return;
+  let filter = '';
+
+  function matchesFilter(lg) {
+    if (!filter) return true;
+    const q = filter.trim();
+    if (lg.name.includes(q) || lg.country.includes(q)) return true;
+    return lg.clubs.some((c) => c.includes(q));
+  }
+
+  function render() {
+    const list = LEAGUES.filter(matchesFilter);
+    grid.innerHTML = list.length ? list.map((lg) => `
+      <button class="league-card" data-lg="${lg.id}" type="button">
+        ${leagueEmblemHTML(lg)}
+        <span>
+          <span class="lc-name">${lg.type === 'cup' ? '🏆 ' : ''}${esc(lg.name)}</span>
+          <span class="lc-sub">${lg.emoji} ${esc(lg.country)} — ${lg.clubs.length} نادياً</span>
+        </span>
+      </button>`).join('')
+      : `<div class="empty-state"><div class="big">🔍</div>لا توجد نتائج مطابقة</div>`;
+  }
+
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-lg]');
+    if (!card) return;
+    const lg = LEAGUES.find((l) => l.id === card.dataset.lg);
+    if (lg) renderLeagueDetail(lg);
+  });
+
+  const search = $('#leagueSearch');
+  if (search) {
+    let t = null;
+    search.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { filter = search.value; render(); }, 250);
+    });
+  }
+
+  render();
 }
 
 /* ---------- صفحة المباريات ---------- */
@@ -789,6 +1036,21 @@ function renderUpdatedAt() {
 }
 
 /* ---------- التشغيل ---------- */
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-pred]');
+  if (!btn) return;
+  const row = btn.closest('[data-pred-id]');
+  if (!row || typeof AccountAPI === 'undefined' || !AccountAPI) return;
+  e.preventDefault();
+  AccountAPI.setPrediction(row.dataset.predId, btn.dataset.pred);
+  row.querySelectorAll('button[data-pred]').forEach((b) => b.classList.toggle('on', b === btn));
+});
+
+document.addEventListener('load', (e) => {
+  const el = e.target;
+  if (el && el.tagName === 'IMG' && el.classList.contains('img-fade')) el.classList.add('loaded');
+}, true);
+
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNav();
@@ -801,7 +1063,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (page === 'news') initNewsPage();
   if (page === 'matches') initMatchesPage();
   if (page === 'article') initArticlePage();
+  if (page === 'leagues') initLeaguesPage();
 
+  initHeroVideo();
   initLive();
   registerSW();
 });

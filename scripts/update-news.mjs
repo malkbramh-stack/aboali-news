@@ -15,10 +15,12 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_FILE = path.join(ROOT, 'js', 'news-data.js');
 const MIN_ITEMS = 4;
-const MAX_ITEMS = 12;
+const MAX_ITEMS = 18;
 
 /* مصادر RSS — الأخبار العربية الرياضية */
 const FEEDS = [
+  // سكاي نيوز عربية — فيد عام يُفلتر على أخبار الرياضة (روابط /sport/)
+  'https://www.skynewsarabia.com/rss',
   // بحث جوجل نيوز: كرة القدم حينها خلال يوم واحد
   'https://news.google.com/rss/search?q=' +
     encodeURIComponent('(كرة القدم OR الدوري المصري OR دوري أبطال أفريقيا OR دوري أبطال أوروبا OR انتقالات كرة القدم) when:1d') +
@@ -81,12 +83,15 @@ function parseItems(xml) {
       return m ? m[1].trim() : '';
     };
     const sourceMatch = block.match(/<source[^>]*>([\s\S]*?)<\/source>/);
+    const mediaMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url=["']([^"']+)["']/);
+    const imgMatch = block.match(/<img[^>]+src=["']([^"']+)["']/);
     items.push({
       title: stripTags(grab('title')),
       link: decode(grab('link')),
       pubDate: grab('pubDate'),
       description: stripTags(grab('description')),
       source: sourceMatch ? stripTags(sourceMatch[1]) : '',
+      image: mediaMatch ? decode(mediaMatch[1]) : (imgMatch ? decode(imgMatch[1]) : ''),
     });
   }
   return items;
@@ -135,7 +140,8 @@ function buildNews(items) {
     // فلترة صارمة: عنوان رياضي، أو وصف يذكر مصطلحين رياضيين على الأقل
     const inTitle = ALL_KEYWORDS.some((k) => it.title.includes(k));
     const descHits = ALL_KEYWORDS.filter((k) => (it.description || '').includes(k)).length;
-    if (!inTitle && descHits < 2) continue;
+    const isSportSection = (it.link || '').includes('skynewsarabia.com/sport/');
+    if (!isSportSection && !inTitle && descHits < 2) continue;
     const key = it.title.replace(/\s+/g, ' ').slice(0, 60);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -143,13 +149,14 @@ function buildNews(items) {
     if (picked.length >= MAX_ITEMS) break;
   }
 
-  let sourceName = picked[0]?.source || 'أخبار كرة القدم';
+  let sourceName = picked[0]?.source || 'أخبار كرة القدم'; // eslint-disable-line no-unused-vars
   return picked.map((it, i) => {
     // إزالة لاحقة اسم المصدر من عنوان جوجل نيوز
     let title = it.title;
     const src = it.source || '';
     if (src && title.endsWith(` - ${src}`)) title = title.slice(0, -(src.length + 3)).trim();
     const cat = categorize(`${title} ${it.description || ''}`);
+    const skySource = (it.link || '').includes('skynewsarabia.com') ? 'سكاي نيوز عربية' : '';
     const date = it.pubDate && !Number.isNaN(Date.parse(it.pubDate))
       ? new Date(it.pubDate).toISOString()
       : new Date().toISOString();
@@ -163,10 +170,10 @@ function buildNews(items) {
       featured: i < 3,
       title,
       excerpt,
-      image: LOCAL_IMAGES[i % LOCAL_IMAGES.length],
+      image: it.image && /^https?:\/\//.test(it.image) ? it.image : LOCAL_IMAGES[i % LOCAL_IMAGES.length],
       date,
-      author: src || 'أخبار كرة القدم',
-      source: src || 'أخبار كرة القدم',
+      author: src || skySource || 'أخبار كرة القدم',
+      source: src || skySource || 'أخبار كرة القدم',
       sourceUrl: it.link,
       read: Math.max(2, Math.min(8, Math.round(words / 35))),
       body: bodyOf(excerpt, src || ''),

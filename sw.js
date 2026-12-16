@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aboali-news-v5';
+const CACHE_NAME = 'aboali-news-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,11 @@ const CORE_ASSETS = [
   './js/news-data.js',
   './js/month-fixtures.js',
   './js/btolat-parser.js',
+  './js/standings-data.js',
+  './js/leagues-data.js',
   './js/app.js',
+  './js/account.js',
+  './leagues.html',
   './manifest.json',
   './images/player-logo.png',
   './images/broadcast-banner.jpg',

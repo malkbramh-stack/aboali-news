@@ -46,21 +46,27 @@
         <a href="news.html" data-page="news">الأخبار</a>
         <a href="matches.html" data-page="matches">المباريات</a>
         <a href="matches.html#standings">الترتيب</a>
+        <a href="leagues.html" data-page="leagues">الدوريات</a>
       </nav>
 
       <div class="header-actions">
         <a class="live-pill" href="https://mobikora.app/sites/drama-live" target="_blank" rel="noopener"><span class="dot"></span> بث مباشر — دراما لايف</a>
+        <button class="icon-btn acct-btn" id="acctBtn" title="حسابي" aria-label="حسابي">👤</button>
         <button class="icon-btn theme-btn" id="themeBtn" title="تبديل المظهر" aria-label="تبديل المظهر">☀️</button>
         <button class="icon-btn nav-toggle" id="navToggle" title="القائمة" aria-label="القائمة">☰</button>
       </div>
     </div>
   </header>
 
-  <!-- شريط البث التحريري (full-bleed) -->
-  <section class="hero-banner">
+  <!-- شريط البث التحريري مع فيديو أبرز الأهداف في الخلفية -->
+  <section class="hero-banner" id="heroBanner">
+    <video id="heroVideo" class="hero-video" muted autoplay playsinline preload="metadata"
+      poster="images/broadcast-banner.jpg" aria-hidden="true" tabindex="-1"></video>
+    <div class="hero-video-shade" aria-hidden="true"></div>
     <a href="matches.html" aria-label="مباريات اليوم والبث المباشر">
       <img src="images/broadcast-banner.jpg" alt="LIVE STREAM · DRAMA · BREAKING NEWS">
       <span class="banner-cta">⚽ مباريات اليوم والأخبار لحظة بلحظة ←</span>
+      <span class="banner-video-tag">🎬 أبرز الأهداف من كل البطولات — مباشر</span>
     </a>
   </section>
 
@@ -197,5 +203,6 @@
   <script src="js/month-fixtures.js"></script>
   <script src="js/btolat-parser.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/account.js"></script>
 </body>
 </html>

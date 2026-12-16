@@ -23,6 +23,10 @@ jobs:
       - name: Fetch all month fixtures (btolat)
         run: node scripts/update-fixtures.mjs
 
+      - name: Update league standings (ESPN)
+        run: node scripts/update-standings.mjs
+        continue-on-error: true
+
       - name: Fetch latest football news (RSS)
         run: node scripts/update-news.mjs
         continue-on-error: true
