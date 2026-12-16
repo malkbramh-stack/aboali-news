@@ -27,6 +27,17 @@ function formatFullDate(iso) {
   return `${formatDate(d)} — ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/* رابط جدول اليوم عبر دراما لايف (موبي كورة) */
+function watchUrl(dateObj) {
+  return `https://mobikora.app/matches/${isoOf(dateObj)}`;
+}
+
+const DRAMA_LIVE_HUB = 'https://mobikora.app/sites/drama-live';
+
 function timeAgo(iso) {
   const diff = (Date.now() - new Date(iso).getTime()) / 60000;
   if (diff < 60) return `منذ ${Math.max(1, Math.round(diff))} دقيقة`;
@@ -142,6 +153,56 @@ function matchCardHTML(m) {
       <div class="match-foot">
         <span>🕐 ${formatDate(d)} — ${m.time}</span>
         <span>📺 ${esc(m.channel)}</span>
+        <a class="watch-link" href="${watchUrl(d)}" target="_blank" rel="noopener">🎬 شاهد على دراما لايف</a>
+      </div>
+    </article>`;
+}
+
+/* ---------- كروت مباريات الشهر ---------- */
+const HASH_COLORS = ['#1d4ed8', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be123c', '#4d7c0f', '#b45309', '#6d28d9'];
+
+function hashColor(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return HASH_COLORS[h % HASH_COLORS.length];
+}
+
+function teamInitials(name) {
+  const words = String(name).split(/\s+/).filter(Boolean);
+  if (words.length >= 2 && words[0] && words[1]) return words[0][0] + words[1][0];
+  return String(name).slice(0, 2);
+}
+
+function fixtureCardHTML(f) {
+  const dateObj = new Date(`${f.d}T12:00:00`);
+  const scoreStr = f.sc ? `${f.sc[0]} - ${f.sc[1]}` : '—';
+  const center = f.s === 'finished'
+    ? `<div class="match-score"><div class="score">${scoreStr}</div>${f.pen ? `<div class="minute">ترجيح ${esc(f.pen)}</div>` : '<div class="vs">انتهت</div>'}</div>`
+    : f.s === 'live'
+      ? `<div class="match-score"><div class="score">${scoreStr}</div><div class="minute">${f.mi ? `${f.mi}'` : 'مباشر'}</div></div>`
+      : `<div class="match-score"><div class="time">${esc(f.t || '—')}</div><div class="vs">ضد</div></div>`;
+  const pill = f.s === 'live'
+    ? '<span class="match-status live">مباشر</span>'
+    : f.s === 'finished'
+      ? '<span class="match-status finished">انتهت</span>'
+      : `<span class="match-status upcoming">${esc(f.t || 'قادمة')}</span>`;
+  const badge = (name) => `<div class="team-badge" style="background:${hashColor(name)}">${esc(teamInitials(name))}</div>`;
+  return `
+    <article class="match-card">
+      <div class="match-top">
+        <span class="match-league">🏆 ${esc(f.lg)}</span>
+        ${pill}
+      </div>
+      <div class="match-teams">
+        <div class="team">${badge(f.h)}<div class="team-name">${esc(f.h)}</div></div>
+        ${center}
+        <div class="team">${badge(f.a)}<div class="team-name">${esc(f.a)}</div></div>
+      </div>
+      <div class="match-foot">
+        <span>🕐 ${formatDate(dateObj)}</span>
+        ${f.ch ? `<span>📺 ${esc(f.ch)}</span>` : ''}
+        <a class="watch-link" href="https://mobikora.app/matches/${f.d}" target="_blank" rel="noopener">🎬 دراما لايف</a>
+        ${f.u ? `<a class="watch-link details-link" href="${esc(f.u)}" target="_blank" rel="noopener">📊 التفاصيل</a>` : ''}
       </div>
     </article>`;
 }
@@ -299,6 +360,180 @@ function initNewsPage() {
   render();
 }
 
+/* ---------- صفحة المباريات: الشهر كاملاً ---------- */
+function renderMonth() {
+  const wrap = $('#monthGrid');
+  if (!wrap) return;
+  const fixtures = typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES : [];
+  const leagueSel = $('#monthLeague');
+
+  if (!fixtures.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="big">📅</div>
+      جاري توليد جدول الشهر التلقائي عبر GitHub Actions...<br>
+      <small>كل مباريات الشهر تُحدَث يوميًا تلقائيًا</small></div>`;
+    if (leagueSel) leagueSel.innerHTML = '';
+    return;
+  }
+
+  if (leagueSel && !leagueSel.dataset.ready) {
+    leagueSel.dataset.ready = '1';
+    const leagues = [...new Set(fixtures.map((f) => f.lg))];
+    leagueSel.innerHTML = '<option value="">كل البطولات</option>'
+      + leagues.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+    leagueSel.addEventListener('change', renderMonth);
+    const expand = $('#expandDays');
+    if (expand) {
+      expand.addEventListener('click', () => {
+        const blocks = $$('#monthGrid .day-block');
+        const anyClosed = blocks.some((b) => !b.open);
+        blocks.forEach((b) => { b.open = anyClosed; });
+        expand.textContent = anyClosed ? 'إغلاق كل الأيام' : 'فتح كل الأيام';
+      });
+    }
+  }
+
+  const filter = leagueSel ? leagueSel.value : '';
+  const list = fixtures.filter((f) => !filter || f.lg === filter);
+
+  const groups = new Map();
+  for (const f of list) {
+    if (!groups.has(f.d)) groups.set(f.d, []);
+    groups.get(f.d).push(f);
+  }
+
+  const todayIso = isoOf(new Date());
+  const days = [...groups.keys()].sort();
+  const totalShown = list.length;
+
+  wrap.innerHTML = `<p class="month-total">عرض ${totalShown} مباراة في ${days.length} يوم</p>`
+    + days.map((d) => {
+      const items = groups.get(d);
+      const isToday = d === todayIso;
+      const dateObj = new Date(`${d}T12:00:00`);
+      return `<details class="day-block${isToday ? ' today' : ''}"${isToday ? ' open' : ''}>
+        <summary>
+          <span>📅 ${formatDate(dateObj)}</span>
+          ${isToday ? '<span class="tag breaking">اليوم</span>' : ''}
+          <span class="day-count">${items.length} مباراة</span>
+        </summary>
+        <div class="matches-grid">${items.map(fixtureCardHTML).join('')}</div>
+      </details>`;
+    }).join('');
+}
+
+/* ---------- النتائج المباشرة (Live) ---------- */
+const LIVE_SOURCES = [
+  { url: 'https://dramalive.pro/api/matches/today' },
+  { url: 'https://dramalive.pro/api/matches?live=1' },
+  { url: 'https://dramalive.pro/api/live' },
+  { url: 'https://www.thesportsdb.com/api/v1/json/3/live.php' },
+];
+
+function firstByKeys(obj, keys) {
+  for (const k of keys) {
+    const v = obj?.[k];
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return null;
+}
+
+function mapLiveEvent(ev) {
+  const teams = ev.teams || {};
+  const home = firstByKeys(ev, ['home', 'homeTeam', 'strHomeTeam', 'home_name', 'teamHome'])
+    || firstByKeys(teams.home || {}, ['name', 'strTeam']) || (typeof teams.home === 'string' ? teams.home : '');
+  const away = firstByKeys(ev, ['away', 'awayTeam', 'strAwayTeam', 'away_name', 'teamAway'])
+    || firstByKeys(teams.away || {}, ['name', 'strTeam']) || (typeof teams.away === 'string' ? teams.away : '');
+  if (!home || !away) return null;
+  const hs = firstByKeys(ev, ['homeScore', 'intHomeScore', 'scoreHome', 'goalsHome']);
+  const as = firstByKeys(ev, ['awayScore', 'intAwayScore', 'scoreAway', 'goalsAway']);
+  const league = firstByKeys(ev, ['league', 'strLeague', 'competition', 'tournament', 'leagueName']) || '';
+  const status = String(firstByKeys(ev, ['status', 'strStatus', 'state']) || '');
+  const minute = firstByKeys(ev, ['minute', 'min', 'elapsed']);
+  return {
+    home: String(home), away: String(away),
+    hs: hs !== null ? Number(hs) : null,
+    as: as !== null ? Number(as) : null,
+    league: String(league), status, minute: minute !== null ? Number(minute) : null,
+  };
+}
+
+function extractLiveList(json) {
+  if (Array.isArray(json)) return json;
+  for (const key of ['events', 'matches', 'data', 'live', 'fixtures', 'result', 'items']) {
+    if (Array.isArray(json?.[key])) return json[key];
+  }
+  return null;
+}
+
+function liveFallbackHTML() {
+  return `<div class="live-fallback">
+    <p>تعذّر جلب النتائج المباشرة الآن — تابع كل المباريات لحظة بلحظة عبر:</p>
+    <div class="live-fallback-links">
+      <a class="btn btn-primary" href="https://dramalive.pro/matches.html" target="_blank" rel="noopener">🔴 دراما لايف — نتائج مباشرة</a>
+      <a class="btn btn-ghost" href="${DRAMA_LIVE_HUB}" target="_blank" rel="noopener">🎬 دراما لايف — بث المباريات</a>
+    </div>
+    <button class="chip" data-live-retry>🔄 إعادة المحاولة</button>
+  </div>`;
+}
+
+async function renderLive() {
+  const bodies = $$('.live-box-body');
+  if (!bodies.length) return;
+
+  const setHtml = (html) => bodies.forEach((b) => { b.innerHTML = html; });
+
+  if (typeof fetch === 'undefined') { setHtml(liveFallbackHTML()); bindLiveRetry(); return; }
+
+  let found = null;
+  for (const src of LIVE_SOURCES) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(src.url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const json = await res.json();
+      const list = extractLiveList(json);
+      if (list) { found = list; break; }
+    } catch { /* جرّب المصدر التالي */ }
+  }
+
+  if (!found) { setHtml(liveFallbackHTML()); bindLiveRetry(); return; }
+
+  const events = found.map(mapLiveEvent).filter(Boolean)
+    .filter((e) => !/FT|AET|PEN|انتهت/i.test(e.status));
+
+  if (!events.length) {
+    setHtml(`<div class="live-empty">
+      ✅ لا توجد مباريات مباشرة الآن
+      <div class="live-fallback-links" style="margin-top:10px">
+        <a class="btn btn-ghost" href="https://dramalive.pro/matches.html" target="_blank" rel="noopener">جدول اليوم على دراما لايف</a>
+      </div>
+    </div>`);
+    return;
+  }
+
+  setHtml(events.slice(0, 14).map((e) => `
+    <div class="live-row">
+      <span class="live-league">${esc(e.league)}</span>
+      <span class="live-teams">${esc(e.home)}<strong>${e.hs ?? '-'} - ${e.as ?? '-'}</strong>${esc(e.away)}</span>
+      <span class="live-min">${e.minute ? `${e.minute}'` : esc(e.status || 'مباشر')}</span>
+    </div>`).join('')
+    + `<p class="live-note">🔄 تحديث تلقائي كل دقيقة — المصدر: دراما لايف / مزود النتائج</p>`);
+}
+
+function bindLiveRetry() {
+  $$('[data-live-retry]').forEach((b) => b.addEventListener('click', renderLive));
+}
+
+function initLive() {
+  if (!$$('.live-box').length) return;
+  renderLive();
+  setInterval(() => {
+    if (document.visibilityState === 'visible') renderLive();
+  }, 60000);
+}
+
 /* ---------- صفحة المباريات ---------- */
 function initMatchesPage() {
   const grid = $('#matchesGrid');
@@ -308,8 +543,22 @@ function initMatchesPage() {
 
   const tabs = $$('.chip[data-day]');
   const dateLabel = $('#matchDateLabel');
+  const monthSection = $('#monthSection');
 
   function render() {
+    if (day === 'month') {
+      grid.classList.add('hide');
+      if (monthSection) monthSection.classList.remove('hide');
+      if (dateLabel) {
+        const label = typeof MONTH_LABEL !== 'undefined' ? MONTH_LABEL : 'الشهر';
+        const count = typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES.length : 0;
+        dateLabel.textContent = `جدول ${label} كامل — ${count} مباراة`;
+      }
+      renderMonth();
+      return;
+    }
+    grid.classList.remove('hide');
+    if (monthSection) monthSection.classList.add('hide');
     const list = MATCHES.filter((m) => m.dayOffset === day);
     grid.innerHTML = list.length
       ? list.map(matchCardHTML).join('')
@@ -324,7 +573,7 @@ function initMatchesPage() {
     tab.addEventListener('click', () => {
       tabs.forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
-      day = Number(tab.dataset.day);
+      day = tab.dataset.day === 'month' ? 'month' : Number(tab.dataset.day);
       render();
     });
   });
@@ -423,5 +672,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (page === 'matches') initMatchesPage();
   if (page === 'article') initArticlePage();
 
+  initLive();
   registerSW();
 });

@@ -1,4 +1,4 @@
-name: Daily news update
+name: Daily news & fixtures update
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  update-news:
+  update:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -20,17 +20,21 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Fetch all month fixtures (btolat)
+        run: node scripts/update-fixtures.mjs
+
       - name: Fetch latest football news (RSS)
         run: node scripts/update-news.mjs
+        continue-on-error: true
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/news-data.js
+          git add js/news-data.js js/month-fixtures.js
           if git diff --cached --quiet; then
-            echo "لا توجد تغييرات في الأخبار"
+            echo "لا توجد تغييرات"
           else
-            git commit -m "chore: تحديث الأخبار اليومي [auto]"
-            git push
+            git commit -m "chore: تحديث الأخبار ومباريات الشهر [auto]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

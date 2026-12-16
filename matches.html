@@ -40,7 +40,7 @@
         <a href="#standings">الترتيب</a>
       </nav>
       <div class="header-actions">
-        <span class="live-pill"><span class="dot"></span> مباشر الآن</span>
+        <a class="live-pill" href="https://mobikora.app/sites/drama-live" target="_blank" rel="noopener"><span class="dot"></span> بث مباشر — دراما لايف</a>
         <button class="icon-btn theme-btn" id="themeBtn" title="تبديل المظهر" aria-label="تبديل المظهر">☀️</button>
         <button class="icon-btn nav-toggle" id="navToggle" title="القائمة" aria-label="القائمة">☰</button>
       </div>
@@ -55,14 +55,36 @@
         <p class="updated-line" data-updated></p>
       </div>
 
+      <!-- دعوة دراما لايف -->
+      <a class="drama-cta" href="https://mobikora.app/sites/drama-live" target="_blank" rel="noopener">
+        🎬 شاهد <strong>كل مباريات الشهر</strong> بث مباشر عبر <strong>دراما لايف</strong> ←
+      </a>
+
       <section class="section" style="padding-top:18px">
+        <!-- النتائج المباشرة -->
+        <div class="live-box" data-live-box>
+          <div class="live-box-head"><span class="dot"></span> النتائج المباشرة — لحظة بلحظة</div>
+          <div class="live-box-body">⏳ جاري جلب النتائج من دراما لايف...</div>
+        </div>
+
         <div class="chips" style="margin-bottom:22px">
           <button class="chip" data-day="-1">أمس</button>
           <button class="chip active" data-day="0">اليوم</button>
           <button class="chip" data-day="1">غدًا</button>
+          <button class="chip" data-day="month">📅 الشهر كاملاً</button>
         </div>
 
         <div class="matches-grid" id="matchesGrid"></div>
+
+        <!-- مباريات الشهر كاملاً -->
+        <div id="monthSection" class="hide">
+          <div class="month-controls">
+            <select id="monthLeague" class="month-select" aria-label="فلتر البطولة"></select>
+            <button class="chip" id="expandDays">فتح كل الأيام</button>
+            <span class="updated-line" data-updated></span>
+          </div>
+          <div id="monthGrid"></div>
+        </div>
       </section>
 
       <section class="section" id="standings">
