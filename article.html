@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خبر | أبو علي نيوز</title>
+  <meta name="description" content="تابع تفاصيل الخبر على أبو علي نيوز — أخبار كرة القدم لحظة بلحظة.">
+  <meta name="theme-color" content="#10b981">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="images/icon-512.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="article">
+
+  <div class="ticker-bar">
+    <div class="container">
+      <span class="ticker-label">عاجل</span>
+      <div class="ticker-viewport">
+        <div class="ticker-track" id="tickerTrack"></div>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="index.html">
+        <span class="brand-logo">⚽</span>
+        <span class="brand-text">
+          <strong>أبو علي <em>نيوز</em></strong>
+          <small>يلا شوت أخبار ومباريات</small>
+        </span>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html" data-page="home">الرئيسية</a>
+        <a href="news.html" data-page="news">الأخبار</a>
+        <a href="matches.html" data-page="matches">المباريات</a>
+        <a href="matches.html#standings">الترتيب</a>
+      </nav>
+      <div class="header-actions">
+        <span class="live-pill"><span class="dot"></span> مباشر الآن</span>
+        <button class="icon-btn theme-btn" id="themeBtn" title="تبديل المظهر" aria-label="تبديل المظهر">☀️</button>
+        <button class="icon-btn nav-toggle" id="navToggle" title="القائمة" aria-label="القائمة">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <article class="article-shell" id="articleShell"></article>
+
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">أخبار ذات صلة</h2>
+        </div>
+        <div class="news-grid" id="relatedNews"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="index.html" style="margin-bottom:12px">
+            <span class="brand-logo">⚽</span>
+            <span class="brand-text">
+              <strong>أبو علي <em>نيوز</em></strong>
+              <small>يلا شوت أخبار ومباريات</small>
+            </span>
+          </a>
+          <p>بوابتك اليومية لمتابعة أحدث أخبار كرة القدم والمباريات المباشرة لحظة بلحظة.</p>
+        </div>
+        <div>
+          <h4>روابط سريعة</h4>
+          <div class="footer-links">
+            <a href="index.html">الرئيسية</a>
+            <a href="news.html">الأخبار</a>
+            <a href="matches.html">المباريات</a>
+          </div>
+        </div>
+        <div>
+          <h4>الأقسام</h4>
+          <div class="footer-links">
+            <a href="news.html?cat=local">أخبار محلية</a>
+            <a href="news.html?cat=euro">أوروبي</a>
+            <a href="news.html?cat=transfers">انتقالات</a>
+          </div>
+        </div>
+        <div>
+          <h4>عن الموقع</h4>
+          <div class="footer-links">
+            <a href="#">من نحن</a>
+            <a href="#">سياسة الخصوصية</a>
+            <a href="#">اتصل بنا</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 أبو علي نيوز — جميع الحقوق محفوظة</div>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="العودة للأعلى">↑</button>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,16 +1,21 @@
 {
-  "name": "aboali-news | يلا شوت أخبار ومباريات",
-  "short_name": "aboali-news",
+  "name": "أبو علي نيوز | يلا شوت أخبار ومباريات",
+  "short_name": "أبو علي نيوز",
+  "description": "أحدث أخبار كرة القدم، مباريات اليوم المباشرة، النتائج وجداول الترتيب.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#090d16",
+  "background_color": "#070b14",
   "theme_color": "#10b981",
   "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+      "src": "images/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

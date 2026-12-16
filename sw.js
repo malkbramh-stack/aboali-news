@@ -1,6 +1,22 @@
-const CACHE_NAME = 'aboali-news-v2';
+const CACHE_NAME = 'aboali-news-v3';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './news.html',
+  './matches.html',
+  './article.html',
+  './css/style.css',
+  './js/data.js',
+  './js/app.js',
+  './manifest.json',
+  './images/hero.jpg',
+  './images/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+  );
   self.skipWaiting();
 });
 
@@ -18,10 +34,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request).then((hit) => hit || caches.match('./index.html')))
   );
 });
