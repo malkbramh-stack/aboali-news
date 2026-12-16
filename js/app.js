@@ -361,23 +361,123 @@ function initNewsPage() {
 }
 
 /* ---------- صفحة المباريات: الشهر كاملاً ---------- */
+/* ---------- جلب عبر متصفح المستخدم (best-effort عبر وسطاء CORS) ---------- */
+const PROXY_CHAIN = [
+  (u) => u, // مباشر — ينجح فقط لو سمح btolat بـ CORS
+  (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+];
+
+async function fetchBtolatDay(dateIso) {
+  if (typeof fetch === 'undefined' || typeof BtolatParser === 'undefined') return null;
+  const [y, mo, d] = dateIso.split('-');
+  const target = 'https://www.btolat.com/match-score?d=' + (+mo) + '.' + (+d) + '.' + y;
+  for (const wrap of PROXY_CHAIN) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      const res = await fetch(wrap(target), { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res || !res.ok) continue;
+      const html = await res.text();
+      if (!html || html.indexOf('matches/details') === -1) continue;
+      const list = BtolatParser.parseDay(html, dateIso).filter((f) => f.h && f.a);
+      if (list.length) return list;
+    } catch (e) { /* المصدر التالي */ }
+  }
+  return null;
+}
+
+/* ---------- مباريات الشهر ---------- */
+let currentMonth = null;
+const monthState = { byDay: {}, lazyTried: {}, seeded: false };
+
+function seedMonthFixtures() {
+  if (monthState.seeded) return;
+  monthState.seeded = true;
+  monthState.byDay = {};
+  const fx = typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES : [];
+  for (const f of fx) {
+    (monthState.byDay[f.d] = monthState.byDay[f.d] || []).push(f);
+  }
+}
+
+function monthLabelOf(monthKey) {
+  const [y, m] = monthKey.split('-').map(Number);
+  return AR_MONTHS[m - 1] + ' ' + y;
+}
+
+function daysOfMonth(monthKey) {
+  const [y, m] = monthKey.split('-').map(Number);
+  const n = new Date(y, m, 0).getDate();
+  const out = [];
+  for (let i = 1; i <= n; i++) out.push(`${y}-${String(m).padStart(2, '0')}-${String(i).padStart(2, '0')}`);
+  return out;
+}
+
+function visibleDayItems(day) {
+  const all = monthState.byDay[day];
+  if (!all) return null;
+  const sel = $('#monthLeague');
+  const filter = sel ? sel.value : '';
+  return all.filter((f) => !filter || f.lg === filter);
+}
+
+function dayBlockHTML(day, items) {
+  const todayIso = isoOf(new Date());
+  const isToday = day === todayIso;
+  const dateObj = new Date(`${day}T12:00:00`);
+  let inner;
+  if (items) {
+    inner = items.length
+      ? `<div class="matches-grid">${items.map(fixtureCardHTML).join('')}</div>`
+      : '<div class="loading">لا توجد مباريات في هذا اليوم</div>';
+  } else {
+    inner = '<div class="loading" data-day-holder>اضغط لتحميل مباريات هذا اليوم</div>';
+  }
+  return `<details class="day-block${isToday ? ' today' : ''}" data-day="${day}"${isToday ? ' open' : ''}>
+    <summary>
+      <span>📅 ${formatDate(dateObj)}</span>
+      ${isToday ? '<span class="tag breaking">اليوم</span>' : ''}
+      <span class="day-count">${items ? items.length + ' مباراة' : ''}</span>
+    </summary>
+    ${inner}
+  </details>`;
+}
+
+async function loadMonthDay(day, det) {
+  monthState.lazyTried[day] = true;
+  const holder = det.querySelector('[data-day-holder]');
+  if (holder) holder.innerHTML = '⏳ جاري جلب مباريات اليوم من btolat...';
+  const fx = await fetchBtolatDay(day);
+  if (fx) {
+    monthState.byDay[day] = fx;
+    const items = visibleDayItems(day) || [];
+    if (holder) {
+      holder.outerHTML = items.length
+        ? `<div class="matches-grid">${items.map(fixtureCardHTML).join('')}</div>`
+        : '<div class="loading">لا توجد مباريات في هذا اليوم</div>';
+    }
+    const count = det.querySelector('.day-count');
+    if (count) count.textContent = items.length + ' مباراة';
+  } else if (holder) {
+    holder.outerHTML = `<div class="loading">تعذّر التحميل من المتصفح مباشرة<br>
+      <a class="watch-link" href="https://www.btolat.com/match-score?d=${day.split('-')[1]}.${day.split('-')[2]}.${day.split('-')[0]}" target="_blank" rel="noopener">افتح هذا اليوم على btolat ↗</a></div>`;
+  }
+}
+
 function renderMonth() {
   const wrap = $('#monthGrid');
   if (!wrap) return;
-  const fixtures = typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES : [];
-  const leagueSel = $('#monthLeague');
+  seedMonthFixtures();
 
-  if (!fixtures.length) {
-    wrap.innerHTML = `<div class="empty-state"><div class="big">📅</div>
-      جاري توليد جدول الشهر التلقائي عبر GitHub Actions...<br>
-      <small>كل مباريات الشهر تُحدَث يوميًا تلقائيًا</small></div>`;
-    if (leagueSel) leagueSel.innerHTML = '';
-    return;
-  }
+  const monthKey = currentMonth || (typeof MONTH_KEY !== 'undefined' ? MONTH_KEY : new Date().toISOString().slice(0, 7));
+  const leagueSel = $('#monthLeague');
+  const todayIso = isoOf(new Date());
 
   if (leagueSel && !leagueSel.dataset.ready) {
     leagueSel.dataset.ready = '1';
-    const leagues = [...new Set(fixtures.map((f) => f.lg))];
+    const leagues = [...new Set((typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES : []).map((f) => f.lg))].sort();
     leagueSel.innerHTML = '<option value="">كل البطولات</option>'
       + leagues.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
     leagueSel.addEventListener('change', renderMonth);
@@ -392,33 +492,24 @@ function renderMonth() {
     }
   }
 
-  const filter = leagueSel ? leagueSel.value : '';
-  const list = fixtures.filter((f) => !filter || f.lg === filter);
+  const labelEl = $('#monthLabel');
+  if (labelEl) labelEl.textContent = monthLabelOf(monthKey);
 
-  const groups = new Map();
-  for (const f of list) {
-    if (!groups.has(f.d)) groups.set(f.d, []);
-    groups.get(f.d).push(f);
-  }
+  const openDays = new Set($$('#monthGrid .day-block[open]').map((b) => b.dataset.day));
+  const days = daysOfMonth(monthKey);
+  const loadedCount = days.reduce((n, d) => n + ((monthState.byDay[d] || []).length), 0);
 
-  const todayIso = isoOf(new Date());
-  const days = [...groups.keys()].sort();
-  const totalShown = list.length;
+  wrap.innerHTML = (loadedCount ? '' : `<p class="month-total">📅 تُحمَّل مباريات كل يوم عند فتحه — أو عبر GitHub Actions يوميًا</p>`)
+    + days.map((d) => dayBlockHTML(d, visibleDayItems(d))).join('');
 
-  wrap.innerHTML = `<p class="month-total">عرض ${totalShown} مباراة في ${days.length} يوم</p>`
-    + days.map((d) => {
-      const items = groups.get(d);
-      const isToday = d === todayIso;
-      const dateObj = new Date(`${d}T12:00:00`);
-      return `<details class="day-block${isToday ? ' today' : ''}"${isToday ? ' open' : ''}>
-        <summary>
-          <span>📅 ${formatDate(dateObj)}</span>
-          ${isToday ? '<span class="tag breaking">اليوم</span>' : ''}
-          <span class="day-count">${items.length} مباراة</span>
-        </summary>
-        <div class="matches-grid">${items.map(fixtureCardHTML).join('')}</div>
-      </details>`;
-    }).join('');
+  $$('#monthGrid .day-block').forEach((det) => {
+    const day = det.dataset.day;
+    if (day === todayIso || openDays.has(day)) det.open = true;
+    det.addEventListener('toggle', () => {
+      if (det.open && !monthState.byDay[day] && !monthState.lazyTried[day]) loadMonthDay(day, det);
+    });
+    if (det.open && !monthState.byDay[day] && !monthState.lazyTried[day]) loadMonthDay(day, det);
+  });
 }
 
 /* ---------- النتائج المباشرة (Live) ---------- */
@@ -426,8 +517,29 @@ const LIVE_SOURCES = [
   { url: 'https://dramalive.pro/api/matches/today' },
   { url: 'https://dramalive.pro/api/matches?live=1' },
   { url: 'https://dramalive.pro/api/live' },
-  { url: 'https://www.thesportsdb.com/api/v1/json/3/live.php' },
 ];
+
+function liveRowsFromFixtures(lives) {
+  return lives.slice(0, 14).map((f) => {
+    const score = f.sc ? `${f.sc[0]} - ${f.sc[1]}` : '- - -';
+    const min = f.mi != null ? `${f.mi}'` : 'مباشر';
+    return `<div class="live-row">
+      <span class="live-league">${esc(f.lg)}</span>
+      <span class="live-teams">${esc(f.h)}<strong>${score}</strong>${esc(f.a)}</span>
+      <span class="live-min">${min}</span>
+    </div>`;
+  }).join('') + `<p class="live-note">🔄 تحديث تلقائي كل دقيقة — المصدر: بطولات (btolat)</p>`;
+}
+
+function liveEmptyHTML() {
+  return `<div class="live-empty">
+    ✅ لا توجد مباريات مباشرة الآن
+    <div class="live-fallback-links" style="margin-top:10px">
+      <a class="btn btn-ghost" href="https://www.btolat.com/match-score" target="_blank" rel="noopener">جدول اليوم الكامل</a>
+      <a class="btn btn-ghost" href="https://dramalive.pro/matches.html" target="_blank" rel="noopener">دراما لايف</a>
+    </div>
+  </div>`;
+}
 
 function firstByKeys(obj, keys) {
   for (const k of keys) {
@@ -484,6 +596,15 @@ async function renderLive() {
 
   if (typeof fetch === 'undefined') { setHtml(liveFallbackHTML()); bindLiveRetry(); return; }
 
+  /* 1) بطولات — نتائج اليوم عبر المتصفح (الأدق والأكثر شمولاً) */
+  const dayList = await fetchBtolatDay(isoOf(new Date()));
+  if (dayList) {
+    const lives = dayList.filter((f) => f.s === 'live');
+    setHtml(lives.length ? liveRowsFromFixtures(lives) : liveEmptyHTML());
+    return;
+  }
+
+  /* 2) مصادر API إضافية (دراما لايف) */
   let found = null;
   for (const src of LIVE_SOURCES) {
     try {
@@ -550,9 +671,9 @@ function initMatchesPage() {
       grid.classList.add('hide');
       if (monthSection) monthSection.classList.remove('hide');
       if (dateLabel) {
-        const label = typeof MONTH_LABEL !== 'undefined' ? MONTH_LABEL : 'الشهر';
-        const count = typeof MONTH_FIXTURES !== 'undefined' ? MONTH_FIXTURES.length : 0;
-        dateLabel.textContent = `جدول ${label} كامل — ${count} مباراة`;
+        const mk = currentMonth || (typeof MONTH_KEY !== 'undefined' ? MONTH_KEY : new Date().toISOString().slice(0, 7));
+        const count = daysOfMonth(mk).reduce((n, dd) => n + ((monthState.byDay[dd] || []).length), 0);
+        dateLabel.textContent = `جدول ${monthLabelOf(mk)} كامل` + (count ? ` — ${count} مباراة` : '');
       }
       renderMonth();
       return;
@@ -573,7 +694,16 @@ function initMatchesPage() {
     tab.addEventListener('click', () => {
       tabs.forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
-      day = tab.dataset.day === 'month' ? 'month' : Number(tab.dataset.day);
+      if (tab.dataset.day === 'month') {
+        if (day !== 'month' && typeof day === 'number') {
+          currentMonth = isoOf(dateFromOffset(day)).slice(0, 7);
+        } else if (!currentMonth) {
+          currentMonth = isoOf(new Date()).slice(0, 7);
+        }
+        day = 'month';
+      } else {
+        day = Number(tab.dataset.day);
+      }
       render();
     });
   });

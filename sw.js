@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './js/core-data.js',
   './js/news-data.js',
   './js/month-fixtures.js',
+  './js/btolat-parser.js',
   './js/app.js',
   './manifest.json',
   './images/player-logo.png',

@@ -1,282 +1,130 @@
 #!/usr/bin/env node
-/* =========================================================
-   توليد جدول مباريات الشهر — أبو علي نيوز
-   يجلب كل مباريات الشهر الجاري من بطولات (btolat.com)
-   ويولّد منها js/month-fixtures.js
+/* جلب مباريات يوم/شهر من btolat وتحديث js/month-fixtures.js
    الاستخدام:
-     node scripts/update-fixtures.mjs                  (الشهر الحالي)
-     node scripts/update-fixtures.mjs --month 2026-12   (شهر محدد)
-     node scripts/update-fixtures.mjs --from-file x.html --day 2026-12-01
-   ========================================================= */
-
-import { readFile, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+     node scripts/update-fixtures.mjs                      # الشهر الحالي من btolat
+     node scripts/update-fixtures.mjs --month 2026-12      # شهر محدد
+     node scripts/update-fixtures.mjs --from-file page.html --day 2026-12-18
+   ملاحظة: btolat لا يقبل اتصالاً مباشر غير المتصفح في بعض بيئات CI؛
+   عند الفشل يُبقي الملف الحالي كما هو (exit 0). */
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_FILE = path.join(ROOT, 'js', 'month-fixtures.js');
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+const OUT = path.join(ROOT, 'js', 'month-fixtures.js');
+const FIX_DIR = path.join(ROOT, 'data', 'fixtures');
 
-const AR_MONTHS = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
-];
+const args = process.argv.slice(2);
+const getArg = (name, def) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : def; };
+const MONTH = getArg('--month', null);
+const FROM_FILE = getArg('--from-file', null);
+const FROM_DAY = getArg('--day', null);
 
-/* ---------- أدوات ---------- */
-const decode = (s) => s
-  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-  .replace(/&nbsp;/g, ' ').replace(/&#x27;/g, "'").replace(/&ndash;/g, '–');
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-const stripTags = (s) => decode(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+/* تحميل المحلل المشترك */
+const parserSrc = await readFile(path.join(ROOT, 'js', 'btolat-parser.js'), 'utf8');
+const BtolatParser = new Function(parserSrc + '\nreturn BtolatParser;')();
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function to24h(h, suffix) {
-  h = Number(h);
-  if (suffix === 'م' && h < 12) h += 12;
-  if (suffix === 'ص' && h === 12) h = 0;
-  return String(h).padStart(2, '0');
+function slugId(fx) {
+  const strip = (s) => String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '-');
+  return (fx.d + '-' + strip(fx.h) + '-' + strip(fx.a)).slice(0, 80);
 }
 
-/* ---------- تحليل صفحة يوم واحد ---------- */
-function parseDay(html, dateStr) {
-  const fixtures = [];
-
-  /* العناوين (البطولات) */
-  const heads = [];
-  let m;
-  const hRe = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  while ((m = hRe.exec(html))) {
-    let inner = m[2].replace(/<img[^>]*alt=["']([^"']*)["'][^>]*>/gi, '$1');
-    const name = stripTags(inner).replace(/^لوجو\s*/, '').trim();
-    if (name && name.length < 60) heads.push({ pos: m.index, name });
-  }
-  if (!heads.length) {
-    const mdRe = /^#{1,4}\s+(.+)$/gm;
-    while ((m = mdRe.exec(html))) {
-      const name = m[1].replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim();
-      if (name) heads.push({ pos: m.index, name });
-    }
-  }
-
-  /* روابط المباريات */
-  const anchors = [];
-  const aRe = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
-  while ((m = aRe.exec(html))) {
-    const tag = m[0];
-    if (!/\/matches\/details\/\d+/.test(tag)) continue;
-    const hrefM = /href=["']([^"']*\/matches\/details\/(\d+))["']/.exec(tag);
-    if (!hrefM) continue;
-    const titleM = /title=["']([^"']+)["']/.exec(tag);
-    const inner = tag.replace(/^<a\b[^>]*>/i, '').replace(/<\/a>$/i, '');
-    anchors.push({
-      pos: m.index,
-      end: m.index + tag.length,
-      id: hrefM[2],
-      url: hrefM[1],
-      title: titleM ? decode(titleM[1]) : '',
-      text: stripTags(inner),
-    });
-  }
-
-  /* روابط الفرق (احتياطي لاستخراج الأسماء) */
-  const teamAnchors = [];
-  const tRe = /<a\b[^>]*href=["'][^"']*\/team\/\d+\/[^"']*["'][^>]*>[\s\S]*?<\/a>/gi;
-  while ((m = tRe.exec(html))) {
-    const name = stripTags(m[0].replace(/<img[^>]*>/gi, (img) => {
-      const alt = /alt=["']([^"']*)["']/.exec(img);
-      return alt ? alt[1] : '';
-    })).replace(/^لوجو\s*/, '').trim();
-    if (name) teamAnchors.push({ pos: m.index, name });
-  }
-
-  /* مطابقة مباريات markdown (احتياطي) */
-  if (!anchors.length) {
-    const mdRe = /\[([^\]]*)\]\((https?:\/\/www\.btolat\.com\/matches\/details\/(\d+))[^)]*\)/g;
-    while ((m = mdRe.exec(html))) {
-      anchors.push({
-        pos: m.index, end: m.index + m[0].length, id: m[3], url: m[2],
-        title: (/\("([^"]+)"\)/.exec(m[0]) || [])[1] || '',
-        text: m[1].replace(/\\+/g, ' '),
-      });
-    }
-  }
-
-  anchors.sort((a, b) => a.pos - b.pos);
-
-  let headIdx = -1;
-  for (const a of anchors) {
-    while (headIdx + 1 < heads.length && heads[headIdx + 1].pos < a.pos) headIdx++;
-    const lg = headIdx >= 0 ? heads[headIdx].name : '';
-    if (!lg) continue;
-
-    /* الفرق: من عنوان الرابط أو من روابط الفرق المجاورة */
-    let h = '', away = '';
-    if (a.title.startsWith('مباراة')) {
-      const rest = a.title.replace(/^مباراة\s+/, '');
-      const parts = rest.split(' و ');
-      h = (parts[0] || '').trim();
-      away = parts.slice(1).join(' و ').trim();
-    }
-    if (!h || !away) {
-      const before = teamAnchors.filter((t) => t.pos < a.pos).pop();
-      const after = teamAnchors.find((t) => t.pos > a.pos && t.pos < a.end + 600);
-      h = h || (before ? before.name : '');
-      away = away || (after ? after.name : '');
-    }
-    if (!h || !away) continue;
-
-    /* الحالة والنتيجة والوقت من نص الرابط */
-    let txt = a.text.replace(/\s+/g, ' ').trim();
-    let status = 'upcoming';
-    if (/انتهت|انتهت المباراة/.test(txt)) status = 'finished';
-    else if (/مباشر|جارية|الشوط/.test(txt)) status = 'live';
-
-    let t = '';
-    const timeM = /(\d{1,2}):(\d{2})\s*(م|ص|AM|PM)?/.exec(txt);
-    if (timeM) {
-      const suffix = timeM[3] === 'PM' ? 'م' : timeM[3] === 'AM' ? 'ص' : timeM[3];
-      t = `${to24h(timeM[1], suffix)}:${timeM[2]}`;
-      txt = txt.replace(timeM[0], ' ');
-    }
-
-    let score = null;
-    let penalties = null;
-    let minute = null;
-    if (status === 'finished') {
-      const pens = txt.match(/\d+\s*[-–—]\s*\d+/g) || [];
-      if (pens.length) {
-        penalties = pens[0].replace(/\s+/g, '');
-        txt = txt.replace(pens[0], ' ');
-      }
-      const nums = (txt.match(/\d+/g) || []).map(Number);
-      if (nums.length >= 2) score = [nums[0], nums[1]];
-    } else if (status === 'live') {
-      const scM = /(\d+)\s*[-–—]\s*(\d+)/.exec(txt);
-      if (scM) {
-        score = [Number(scM[1]), Number(scM[2])];
-        txt = txt.replace(scM[0], ' ');
-      }
-      const minM = /(\d{1,3})\s*['’]/.exec(txt);
-      if (minM) minute = Number(minM[1]);
-    }
-
-    /* القناة: النص بين هذا الرابط والذي يليه */
-    const nextPos = anchors.find((x) => x.pos > a.pos)?.pos
-      ?? (heads.find((x) => x.pos > a.pos)?.pos ?? html.length);
-    const seg = stripTags(html.slice(a.end, nextPos));
-    const chM = seg.match(
-      /BEIN\s*SPORTS\s*\d*|ON\s?Sport(?:\s?Max)?|أون\s?سبورت(?:\s?ماكس)?|ON\s?Sport\s?Max|ثمانية\s*\d*|MBC\s*شاهد[^|،]{0,12}|MBC\s*Action|إم\s?بي\s?سي\s?أكشن|SSC\s*\d*|ALKASS\s*\d*|AD\s?Sports\s*\d*|الكأس\s*\d*|القناة\s?الأرضية\s?\S*|beIN\s*Sports\s*\d*/i
-    );
-    const ch = chM ? chM[0].replace(/\s+/g, ' ').trim() : '';
-
-    fixtures.push({
-      id: a.id,
-      d: dateStr,
-      lg,
-      h,
-      a: away,
-      t,
-      s: status,
-      sc: score,
-      pen: penalties,
-      mi: minute,
-      ch,
-      u: a.url.startsWith('http') ? a.url : `https://www.btolat.com${a.url}`,
-    });
-  }
-
-  /* إزالة التكرارات */
-  const seen = new Set();
-  return fixtures.filter((f) => !seen.has(f.id) && seen.add(f.id));
+async function loadExisting() {
+  try {
+    const src = await readFile(OUT, 'utf8');
+    const m = src.match(/var MONTH_DATA = (\{.*\});/s);
+    if (m) return JSON.parse(m[1]);
+  } catch (e) { /* أول تشغيل */ }
+  return { fixtures: [], days: [] };
 }
 
-/* ---------- الجلب ---------- */
+async function save(data) {
+  data.fixtures.sort((x, y) => (x.d + x.t + x.h).localeCompare(y.d + y.t + y.h) || x.lg.localeCompare(y.lg));
+  data.days = [...new Set(data.days)].sort();
+  const months = [...new Set(data.fixtures.map((f) => f.d.slice(0, 7)))].sort();
+  const monthKey = data.month || (months.length ? months[months.length - 1] : new Date().toISOString().slice(0, 7));
+  const [y, m] = monthKey.split('-').map(Number);
+  const label = AR_MONTHS[m - 1] + ' ' + y;
+  const payload = JSON.stringify({ month: monthKey, label, updated: new Date().toISOString(), days: data.days, fixtures: data.fixtures });
+  const out = `/* بيانات مباريات الشهر — مولّدة بواسطة scripts/update-fixtures.mjs (btolat) */\nvar MONTH_DATA = ${payload};\nvar MONTH_FIXTURES = MONTH_DATA.fixtures;\nvar MONTH_LABEL = MONTH_DATA.label;\nvar MONTH_KEY = MONTH_DATA.month;\nvar FIXTURES_UPDATED_AT = MONTH_DATA.updated;\nvar FIXTURES_FETCHED_DAYS = MONTH_DATA.days;\n`;
+  await writeFile(OUT, out, 'utf8');
+}
+
+function mergeDay(existing, day, parsed) {
+  const keep = existing.fixtures.filter((f) => f.d !== day);
+  for (const fx of parsed) keep.push({ id: slugId(fx), d: day, lg: fx.lg || '', h: fx.h, a: fx.a, t: fx.t || '', s: fx.s || 'upcoming', sc: fx.sc || null, pen: fx.pen || null, mi: fx.mi == null ? null : fx.mi, ch: fx.ch || '', u: fx.u || '' });
+  const days = existing.days.filter((d) => d !== day);
+  days.push(day);
+  return { fixtures: keep, days };
+}
+
+async function writeDaySnapshot(day, parsed) {
+  await mkdir(FIX_DIR, { recursive: true });
+  await writeFile(path.join(FIX_DIR, day + '.json'), JSON.stringify(parsed.map((f) => ({ lg: f.lg, h: f.h, a: f.a, t: f.t, s: f.s, sc: f.sc, pen: f.pen, mi: f.mi, ch: f.ch, u: f.u })), null, 0), 'utf8');
+}
+
 async function fetchDay(dateStr) {
-  const [y, mo, d] = dateStr.split('-').map(Number);
-  const param = `${mo}.${d}.${y}`;
-  const url = `https://www.btolat.com/match-score?d=${param}`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8' },
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return parseDay(await res.text(), dateStr);
+  const [y, mo, d] = dateStr.split('-');
+  const url = `https://www.btolat.com/match-score?d=${+mo}.${+d}.${y}`;
+  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; aboali-news/1.0)' }, signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  const html = await res.text();
+  if (html.length < 2000) throw new Error('empty response');
+  return html;
 }
 
-function daysInMonth(key) {
-  const [y, mo] = key.split('-').map(Number);
-  return new Date(y, mo, 0).getDate();
-}
-
-function render(fixtures, monthKey) {
-  const [y, mo] = monthKey.split('-').map(Number);
-  const label = `${AR_MONTHS[mo - 1]} ${y}`;
-  return `/* =========================================================
-   أبو علي نيوز — مباريات الشهر (مُولَّد آلياً — لا يُعدّل يدوياً)
-   المصدر: btolat.com (بطولات) عبر scripts/update-fixtures.mjs
-   آخر تحديث: ${new Date().toISOString()}
-   ========================================================= */
-
-const FIXTURES_UPDATED_AT = ${JSON.stringify(new Date().toISOString())};
-const MONTH_KEY = ${JSON.stringify(monthKey)};
-const MONTH_LABEL = ${JSON.stringify(label)};
-const MONTH_FIXTURES = ${JSON.stringify(fixtures, null, 1)};
-`;
+function parseDayInto(list, day) {
+  const parsed = BtolatParser.parseDay(list, day);
+  return parsed.filter((f) => f.h && f.a);
 }
 
 async function main() {
-  const argv = process.argv.slice(2);
-  const getArg = (name) => {
-    const i = argv.indexOf(name);
-    return i !== -1 ? argv[i + 1] : null;
-  };
+  const existing = await loadExisting();
 
-  const now = new Date();
-  const monthKey = getArg('--month') || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const total = daysInMonth(monthKey);
-
-  const fromFile = getArg('--from-file');
-  if (fromFile) {
-    const day = getArg('--day') || `${monthKey}-01`;
-    const fixtures = parseDay(await readFile(fromFile, 'utf8'), day);
-    console.log(`✓ تحليل محلي: ${fixtures.length} مباراة من ${fromFile}`);
-    console.log(JSON.stringify(fixtures.slice(0, 3), null, 1));
-    if (fixtures.length < 1) process.exit(1);
-    await writeFile(OUT_FILE, render(fixtures, monthKey), 'utf8');
-    console.log('✅ تم التوليد من ملف محلي');
+  if (FROM_FILE && FROM_DAY) {
+    const html = await readFile(FROM_FILE, 'utf8');
+    const parsed = parseDayInto(html, FROM_DAY);
+    const merged = mergeDay(existing, FROM_DAY, parsed);
+    await save(merged);
+    await writeDaySnapshot(FROM_DAY, parsed);
+    console.log(`merged ${parsed.length} fixtures for ${FROM_DAY} → ${OUT}`);
     return;
   }
 
-  console.log(`📅 جلب مباريات ${monthKey} (${total} يوماً)...`);
-  const all = [];
-  let okDays = 0;
-  for (let d = 1; d <= total; d++) {
-    const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
+  const now = new Date();
+  const monthKey = MONTH || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [yy, mm] = monthKey.split('-').map(Number);
+  const daysInMonth = new Date(yy, mm, 0).getDate();
+
+  let ok = 0;
+  let fail = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${yy}-${String(mm).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     try {
-      const fixtures = await fetchDay(dateStr);
-      all.push(...fixtures);
-      okDays++;
-      console.log(`  ✓ ${dateStr}: ${fixtures.length} مباراة`);
-    } catch (err) {
-      console.warn(`  ⚠️ ${dateStr}: ${err.message}`);
+      const html = await fetchDay(dateStr);
+      const parsed = parseDayInto(html, dateStr);
+      if (parsed.length < 1) {
+        console.error(`${dateStr}: parsed0 fixtures (page layout may have changed)`);
+        fail++;
+        continue;
+      }
+      const merged = mergeDay(existing, dateStr, parsed);
+      await save(merged);
+      await writeDaySnapshot(dateStr, parsed);
+      existing.days = merged.days;
+      existing.fixtures = merged.fixtures;
+      ok++;
+      console.log(`${dateStr}: ${parsed.length} fixtures`);
+    } catch (e) {
+      console.error(`${dateStr}: ${e.message}`);
+      fail++;
     }
-    await sleep(300);
+    await new Promise((r) => setTimeout(r, 300));
   }
-
-  console.log(`📊 الإجمالي: ${all.length} مباراة من ${okDays}/${total} يوم`);
-  if (all.length < 50) {
-    console.error('❌ عدد المباريات أقل من المتوقع — سيتم الإبقاء على الملف الحالي.');
-    process.exit(1);
-  }
-  console.log('أول3:', JSON.stringify(all.slice(0, 3).map((f) => `${f.d} ${f.lg}: ${f.h} × ${f.a} @ ${f.t || f.sc}`)));
-
-  await writeFile(OUT_FILE, render(all, monthKey), 'utf8');
-  console.log(`✅ تم توليد js/month-fixtures.js (${all.length} مباراة)`);
+  console.log(`done: ${ok} days ok, ${fail} failed`);
+  if (ok === 0 && fail > 0) process.exit(1);
 }
 
-main().catch((err) => {
-  console.error('❌ خطأ:', err.message);
-  process.exit(1);
-});
+main().catch((e) => { console.error(e); process.exit(1); });
